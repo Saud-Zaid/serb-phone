@@ -74,7 +74,11 @@ export function NavBar({
     <header className="grid min-h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3">
       <div className="justify-self-start">
         {onBack && (
-          <Tap onClick={onBack} aria-label={back ? `رجوع: ${back}` : "رجوع"} className={`gap-0.5 text-[16px] ${tone}`}>
+          <Tap
+            onClick={onBack}
+            aria-label={back ? `رجوع: ${back}` : "رجوع"}
+            className={`gap-0.5 text-[16px] ${tone}`}
+          >
             <ChevronRight className="h-6 w-6" />
             {back}
           </Tap>
@@ -88,7 +92,13 @@ export function NavBar({
   );
 }
 
-export function LargeTitle({ children, trailing }: { children: ReactNode; trailing?: ReactNode | undefined }) {
+export function LargeTitle({
+  children,
+  trailing,
+}: {
+  children: ReactNode;
+  trailing?: ReactNode | undefined;
+}) {
   return (
     <div className="flex shrink-0 items-end justify-between px-4 pt-2 pb-2">
       <h1 className="text-[30px] font-bold leading-tight">{children}</h1>
@@ -111,7 +121,12 @@ export function SearchField({
   className?: string | undefined;
 }) {
   return (
-    <label className={cn("flex items-center gap-2 rounded-[10px] bg-ios-surface-elevated px-3 py-2", className)}>
+    <label
+      className={cn(
+        "flex items-center gap-2 rounded-[10px] bg-ios-surface-elevated px-3 py-2",
+        className,
+      )}
+    >
       <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
       <input
         dir="auto"
@@ -124,7 +139,11 @@ export function SearchField({
         className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
       />
       {value && (
-        <Tap aria-label="مسح" onClick={() => onChange("")} className="rounded-full text-muted-foreground">
+        <Tap
+          aria-label="مسح"
+          onClick={() => onChange("")}
+          className="rounded-full text-muted-foreground"
+        >
           <X className="h-4 w-4" />
         </Tap>
       )}
@@ -163,12 +182,22 @@ export function TabBar<T extends string>({
   );
 }
 
-export function Group({ children, header, footer }: { children: ReactNode; header?: ReactNode | undefined; footer?: ReactNode | undefined }) {
+export function Group({
+  children,
+  header,
+  footer,
+}: {
+  children: ReactNode;
+  header?: ReactNode | undefined;
+  footer?: ReactNode | undefined;
+}) {
   return (
     <section className="mb-6">
       {header && <h3 className="mb-1.5 px-4 text-[13px] text-muted-foreground">{header}</h3>}
       <div className="mx-4 overflow-hidden rounded-[12px] bg-ios-surface-elevated">{children}</div>
-      {footer && <p className="mt-1.5 px-4 text-[12px] leading-5 text-muted-foreground">{footer}</p>}
+      {footer && (
+        <p className="mt-1.5 px-4 text-[12px] leading-5 text-muted-foreground">{footer}</p>
+      )}
     </section>
   );
 }
@@ -195,11 +224,17 @@ export function Row({
   const body = (
     <>
       {icon}
-      <span dir="auto" className={`min-w-0 flex-1 truncate text-start text-[15px] ${destructive ? "text-ios-red" : ""}`}>
+      <span
+        dir="auto"
+        className={`min-w-0 flex-1 truncate text-start text-[15px] ${destructive ? "text-ios-red" : ""}`}
+      >
         {label}
       </span>
       {detail !== undefined && (
-        <span dir="auto" className="max-w-[45%] shrink-0 truncate text-[14px] text-muted-foreground">
+        <span
+          dir="auto"
+          className="max-w-[45%] shrink-0 truncate text-[14px] text-muted-foreground"
+        >
           {detail}
         </span>
       )}
@@ -253,7 +288,12 @@ export function Toggle({
 
 export function SettingIcon({ children, className }: { children: ReactNode; className: string }) {
   return (
-    <span className={cn("flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-[7px] text-icon-paper", className)}>
+    <span
+      className={cn(
+        "flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-[7px] text-icon-paper",
+        className,
+      )}
+    >
       {children}
     </span>
   );
@@ -274,7 +314,15 @@ export const TONE_TEXT: Record<EventTone, string> = {
   coral: "text-serb-coral",
 };
 
-export function EmptyState({ icon, title, body }: { icon?: ReactNode | undefined; title: string; body?: string | undefined }) {
+export function EmptyState({
+  icon,
+  title,
+  body,
+}: {
+  icon?: ReactNode | undefined;
+  title: string;
+  body?: string | undefined;
+}) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 py-12 text-center">
       {icon && <div className="text-muted-foreground">{icon}</div>}
@@ -322,7 +370,10 @@ export function Sheet({
 }) {
   if (!open) return null;
   return (
-    <div className="absolute inset-0 z-40 flex flex-col justify-end bg-hardware/50" onClick={onClose}>
+    <div
+      className="absolute inset-0 z-40 flex flex-col justify-end bg-hardware/50"
+      onClick={onClose}
+    >
       <div
         data-testid={testId}
         role="dialog"
@@ -331,7 +382,9 @@ export function Sheet({
         className="animate-in slide-in-from-bottom-8 flex max-h-[88%] flex-col rounded-t-[14px] bg-ios-surface-elevated pb-[var(--phone-bottom-inset)]"
       >
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-foreground/25" />
-        {title && <div className="px-4 pt-2 pb-1 text-center text-[15px] font-semibold">{title}</div>}
+        {title && (
+          <div className="px-4 pt-2 pb-1 text-center text-[15px] font-semibold">{title}</div>
+        )}
         <div className="no-scrollbar min-h-0 overflow-y-auto">{children}</div>
       </div>
     </div>

@@ -59,7 +59,13 @@ export function parseFileDisplayItems(raw: unknown): FileDisplayItem[] {
     }),
     ...files.map((value) => {
       const f = record(value);
-      return { name: text(f["name"]), modified: text(f["modified"]), folder: false, empty: false, items: [] };
+      return {
+        name: text(f["name"]),
+        modified: text(f["modified"]),
+        folder: false,
+        empty: false,
+        items: [],
+      };
     }),
   ];
   const order = Array.isArray(list["order"]) ? list["order"] : [];

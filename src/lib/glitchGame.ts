@@ -57,7 +57,9 @@ export const isTuned = (freq: number) => Math.abs(freq - SIGNAL_TARGET) <= 0.3;
 
 /** Shift each Latin letter back by `key` (undoes a Caesar shift forward). */
 export function decode(text: string, key: number) {
-  return text.replace(/[A-Z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 65 - key + 26 * 4) % 26) + 65));
+  return text.replace(/[A-Z]/g, (c) =>
+    String.fromCharCode(((c.charCodeAt(0) - 65 - key + 26 * 4) % 26) + 65),
+  );
 }
 
 export type PhraseVerdict = "ok" | "first" | "plural" | "order" | "incomplete";
@@ -65,7 +67,8 @@ export function checkPhrase(words: string[]): PhraseVerdict {
   if (words.length < PHRASE.length) return "incomplete";
   if (words.every((w, i) => w === PHRASE[i])) return "ok";
   if (words[0] !== "BEYOND") return "first";
-  if (words.includes("PROMPTS") || words.includes("BEFORE") || words.includes("INSIDE")) return "plural";
+  if (words.includes("PROMPTS") || words.includes("BEFORE") || words.includes("INSIDE"))
+    return "plural";
   return "order";
 }
 

@@ -26,7 +26,8 @@ const PHOTO_ICONS = import.meta.glob("../../assets/ios-icons/*.webp", {
 }) as Record<string, string>;
 const photoIcon = (id: string) => PHOTO_ICONS[`../../assets/ios-icons/${id}.webp`];
 /** Four-point spark (✦) used by the Glitch icon. */
-const SPARK = "M30 13c1.6 12.4 4.6 15.4 17 17-12.4 1.6-15.4 4.6-17 17-1.6-12.4-4.6-15.4-17-17 12.4-1.6 15.4-4.6 17-17Z";
+const SPARK =
+  "M30 13c1.6 12.4 4.6 15.4 17 17-12.4 1.6-15.4 4.6-17 17-1.6-12.4-4.6-15.4-17-17 12.4-1.6 15.4-4.6 17-17Z";
 const PETALS = ["orange", "yellow", "green", "aqua", "blue", "indigo", "purple", "pink"];
 
 /** Artwork only: callers retain icon bounds, badges, labels and interactions. */
@@ -320,11 +321,31 @@ export function IconArtwork({ id, clock }: { id: string; clock?: RiyadhClockDisp
         )}
         {id === "glitch" && (
           <>
-            <path d={SPARK} fill={color("glitch-cyan")} transform="translate(-2.2 0.6)" opacity=".9" />
-            <path d={SPARK} fill={color("glitch-coral")} transform="translate(2.2 -0.6)" opacity=".9" />
+            <path
+              d={SPARK}
+              fill={color("glitch-cyan")}
+              transform="translate(-2.2 0.6)"
+              opacity=".9"
+            />
+            <path
+              d={SPARK}
+              fill={color("glitch-coral")}
+              transform="translate(2.2 -0.6)"
+              opacity=".9"
+            />
             <path d={SPARK} fill={PAPER} />
-            <path d="M8 21h17M35 38h18M12 44h9" stroke={color("glitch-cyan")} strokeWidth="1.6" opacity=".7" />
-            <path d="M40 17h10M6 33h7" stroke={color("glitch-coral")} strokeWidth="1.6" opacity=".7" />
+            <path
+              d="M8 21h17M35 38h18M12 44h9"
+              stroke={color("glitch-cyan")}
+              strokeWidth="1.6"
+              opacity=".7"
+            />
+            <path
+              d="M40 17h10M6 33h7"
+              stroke={color("glitch-coral")}
+              strokeWidth="1.6"
+              opacity=".7"
+            />
           </>
         )}
         {id === "music" && (

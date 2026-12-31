@@ -16,7 +16,10 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 
 beforeAll(() => {
-  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { value: () => null, configurable: true });
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    value: () => null,
+    configurable: true,
+  });
 });
 beforeEach(() => {
   sessionStorage.clear();
@@ -83,7 +86,8 @@ function approved(value: unknown, path = ""): unknown {
 
 const ALLOWED_PEOPLE = ["سعود", "معاذ", "فيصل", "لمى", "لمياء", "فدوى"];
 const NOT_PEOPLE = ["أمي", "سرب", ""];
-const BATCH_NUMBER = /الدفع[ةه]\s*(\d|[٠-٩]|الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة)|\b(batch|cohort)\s*\d/i;
+const BATCH_NUMBER =
+  /الدفع[ةه]\s*(\d|[٠-٩]|الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة)|\b(batch|cohort)\s*\d/i;
 function visibleStrings(value: unknown, key = ""): string[] {
   if (key === "src" || key === "meta") return [];
   if (typeof value === "string") return [value];
@@ -101,16 +105,24 @@ describe("Story content is preserved and only extended", () => {
       const path = `chats/${String(at(before, "id"))}`;
       expect(approved(after, path)).toEqual(approved(before, path));
     }
-    expect(list(at(current, "whatsapp", "order")).slice(0, 4)).toEqual(at(original, "whatsapp", "order"));
+    expect(list(at(current, "whatsapp", "order")).slice(0, 4)).toEqual(
+      at(original, "whatsapp", "order"),
+    );
   });
 
   it("keeps lock, locked file, photos, home and original notes apart from approved edits", () => {
     for (const key of ["lock", "files", "photos", "home"])
       expect(approved(at(current, key), key)).toEqual(approved(at(original, key), key));
-    expect(approved(list(at(current, "notes")).slice(0, 3))).toEqual(approved(at(original, "notes")));
-    const announce = (d: unknown) => list(at(d, "discord", "servers", 0, "channels")).find((ch) => at(ch, "id") === "announce");
-    for (const key of ["lockedUntil", "lockedText"]) expect(at(announce(current), key)).toEqual(at(announce(original), key));
-    expect(at(announce(current), "unlocked", "copyInvite")).toEqual(at(announce(original), "unlocked", "copyInvite"));
+    expect(approved(list(at(current, "notes")).slice(0, 3))).toEqual(
+      approved(at(original, "notes")),
+    );
+    const announce = (d: unknown) =>
+      list(at(d, "discord", "servers", 0, "channels")).find((ch) => at(ch, "id") === "announce");
+    for (const key of ["lockedUntil", "lockedText"])
+      expect(at(announce(current), key)).toEqual(at(announce(original), key));
+    expect(at(announce(current), "unlocked", "copyInvite")).toEqual(
+      at(announce(original), "unlocked", "copyInvite"),
+    );
   });
 
   it("adds SARAB chats that never change the unread story badge", () => {
@@ -132,15 +144,27 @@ describe("Names and batches", () => {
   it("uses only the six approved people as senders, members and contacts", () => {
     const people = [
       ...list(at(current, "chats")).flatMap((chat) => [
-        ...list(at(chat, "members")).map((m) => (typeof m === "string" ? m : String(at(m, "name")))),
-        ...list(at(chat, "days")).flatMap((day) => list(at(day, "messages")).map((msg) => String(at(msg, "from")))),
+        ...list(at(chat, "members")).map((m) =>
+          typeof m === "string" ? m : String(at(m, "name")),
+        ),
+        ...list(at(chat, "days")).flatMap((day) =>
+          list(at(day, "messages")).map((msg) => String(at(msg, "from"))),
+        ),
       ]),
-      ...list(at(current, "discord", "servers")).flatMap((s) => list(at(s, "channels")).flatMap((c) => list(at(c, "messages")).map((m) => String(at(m, "from"))))),
+      ...list(at(current, "discord", "servers")).flatMap((s) =>
+        list(at(s, "channels")).flatMap((c) =>
+          list(at(c, "messages")).map((m) => String(at(m, "from"))),
+        ),
+      ),
       ...content.CONTACTS.map((c) => c.name),
     ];
     for (const name of people) expect([...ALLOWED_PEOPLE, ...NOT_PEOPLE]).toContain(name);
     for (const removed of ["نوف", "ريم", "عبدالرحمن"])
-      expect(everything.filter((text) => new RegExp(`(^|[^\\p{L}])${removed}([^\\p{L}]|$)`, "u").test(text))).toEqual([]);
+      expect(
+        everything.filter((text) =>
+          new RegExp(`(^|[^\\p{L}])${removed}([^\\p{L}]|$)`, "u").test(text),
+        ),
+      ).toEqual([]);
   });
   it("shows no batch number anywhere", () => {
     expect(everything.filter((text) => BATCH_NUMBER.test(text))).toEqual([]);
@@ -153,7 +177,14 @@ describe("Names and batches", () => {
 });
 
 describe("Calculator", () => {
-  const run = (keys: string[]) => keys.reduce((s, k) => press(s, k), { display: "0", stored: null, op: null, fresh: true, lastOp: null } as Parameters<typeof press>[0]).display;
+  const run = (keys: string[]) =>
+    keys.reduce((s, k) => press(s, k), {
+      display: "0",
+      stored: null,
+      op: null,
+      fresh: true,
+      lastOp: null,
+    } as Parameters<typeof press>[0]).display;
   it("does real arithmetic with chaining, repeat-equals, percent and errors", () => {
     expect(run(["1", "2", "+", "3", "0", "="])).toBe("42");
     expect(run(["2", "×", "3", "+", "4", "="])).toBe("10");
@@ -178,7 +209,9 @@ function unlocked() {
   fireEvent.click(screen.getAllByRole("button", { name: "فتح الشاشة" })[0]!);
 }
 function goHome() {
-  fireEvent.keyDown(screen.getByRole("button", { name: "اسحب للأعلى للعودة للشاشة الرئيسية" }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: "اسحب للأعلى للعودة للشاشة الرئيسية" }), {
+    key: "Enter",
+  });
 }
 
 describe("Every home screen and dock icon opens a working app", () => {
@@ -217,7 +250,9 @@ describe("Every home screen and dock icon opens a working app", () => {
       ["Discord", () => screen.getByTestId("discord-app")],
     ] as const) {
       const home = document.querySelectorAll(".phone-home");
-      fireEvent.click(within(home[home.length - 1] as HTMLElement).getByRole("button", { name: label }));
+      fireEvent.click(
+        within(home[home.length - 1] as HTMLElement).getByRole("button", { name: label }),
+      );
       expect(check()).toBeInTheDocument();
       goHome();
     }
@@ -240,9 +275,13 @@ describe("Interactions inside apps", () => {
     unlocked();
     fireEvent.click(screen.getAllByRole("button", { name: "WhatsApp" })[0]!);
     fireEvent.click(screen.getByTestId("whatsapp-chat-row-sarab-all"));
-    fireEvent.change(screen.getByTestId("whatsapp-input"), { target: { value: "تجربة من الجوال 🐝" } });
+    fireEvent.change(screen.getByTestId("whatsapp-input"), {
+      target: { value: "تجربة من الجوال 🐝" },
+    });
     fireEvent.click(screen.getByTestId("whatsapp-send"));
-    expect(screen.getAllByTestId("whatsapp-message-text").at(-1)?.textContent).toBe("تجربة من الجوال 🐝");
+    expect(screen.getAllByTestId("whatsapp-message-text").at(-1)?.textContent).toBe(
+      "تجربة من الجوال 🐝",
+    );
     fireEvent.click(screen.getByRole("button", { name: "العودة للمحادثات" }));
     fireEvent.click(screen.getByRole("button", { name: "المجتمعات" }));
     expect(screen.getByTestId("community-group-sarab-all")).toBeInTheDocument();
@@ -255,7 +294,9 @@ describe("Interactions inside apps", () => {
     unlocked();
     fireEvent.click(screen.getAllByRole("button", { name: "الملاحظات" })[0]!);
     fireEvent.click(screen.getByTestId("notes-compose"));
-    fireEvent.change(screen.getByTestId("note-editor-input"), { target: { value: "فكرة: سيشن عن الوكلاء" } });
+    fireEvent.change(screen.getByTestId("note-editor-input"), {
+      target: { value: "فكرة: سيشن عن الوكلاء" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "تم" }));
     expect(screen.getByTestId("own-note-item").textContent).toContain("فكرة: سيشن عن الوكلاء");
     fireEvent.click(screen.getByTestId("notes-folders-button"));
@@ -277,8 +318,12 @@ describe("Interactions inside apps", () => {
   it("Search finds Stratum and opens the note", () => {
     unlocked();
     fireEvent.click(screen.getByTestId("home-search"));
-    fireEvent.change(screen.getByRole("searchbox", { name: "بحث في الجوال" }), { target: { value: "Stratum" } });
-    const note = screen.getAllByTestId("search-result").find((el) => el.textContent?.includes("Stratum 🦅"));
+    fireEvent.change(screen.getByRole("searchbox", { name: "بحث في الجوال" }), {
+      target: { value: "Stratum" },
+    });
+    const note = screen
+      .getAllByTestId("search-result")
+      .find((el) => el.textContent?.includes("Stratum 🦅"));
     fireEvent.click(note!);
     expect(screen.getByTestId("note-detail-title").textContent).toBe("Stratum 🦅");
   });

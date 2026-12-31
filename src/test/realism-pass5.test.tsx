@@ -4,7 +4,10 @@ import { FilesApp } from "@/components/apps/FilesApp";
 import { LockScreen } from "@/components/iphone/LockScreen";
 import { phoneMotion, useExitingBanner } from "@/lib/phoneMotion";
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("Final phone polish", () => {
   it("keeps the Latin Stratum folder title right aligned on its RTL page", () => {
@@ -30,7 +33,11 @@ describe("Final phone polish", () => {
     vi.useFakeTimers();
     function Banner({ value }: { value: string | null }) {
       const { displayed, exiting } = useExitingBanner(value);
-      return displayed ? <div data-testid="retained" data-exiting={exiting}>{displayed}</div> : null;
+      return displayed ? (
+        <div data-testid="retained" data-exiting={exiting}>
+          {displayed}
+        </div>
+      ) : null;
     }
     const result = render(<Banner value="notice" />);
     result.rerender(<Banner value={null} />);

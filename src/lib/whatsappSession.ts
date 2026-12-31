@@ -57,8 +57,17 @@ const timers = new Set<ReturnType<typeof setTimeout>>();
 let answerTimer: ReturnType<typeof setTimeout> | undefined;
 let vibrationTimer: ReturnType<typeof setInterval> | undefined;
 function vibrate(pattern: number | number[]) {
-  if (typeof navigator === "undefined" || !("vibrate" in navigator) || typeof navigator.vibrate !== "function") return;
-  try { navigator.vibrate(pattern); } catch { /* Unsupported device or denied user activation. */ }
+  if (
+    typeof navigator === "undefined" ||
+    !("vibrate" in navigator) ||
+    typeof navigator.vibrate !== "function"
+  )
+    return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    /* Unsupported device or denied user activation. */
+  }
 }
 function stopVibration() {
   stopRingtone();

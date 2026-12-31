@@ -44,5 +44,7 @@ export function haptic(ms = 8) {
 
 export function prefersReducedMotion() {
   if (phoneSettings.get().reduceMotion) return true;
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  return (
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  );
 }

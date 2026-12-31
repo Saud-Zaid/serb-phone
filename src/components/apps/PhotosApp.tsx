@@ -31,13 +31,24 @@ interface PhotosAppProps {
 function resolvePhotoIndex(photos: ParsedPhotoItem[], targetIndex: number) {
   return targetIndex >= 0 && targetIndex < photos.length ? targetIndex : null;
 }
-export function PhotosApp({ photos = PHOTOS_DATA, initialPhotoIndex, ref, focus, onOpenApp }: PhotosAppProps) {
+export function PhotosApp({
+  photos = PHOTOS_DATA,
+  initialPhotoIndex,
+  ref,
+  focus,
+  onOpenApp,
+}: PhotosAppProps) {
   const shots = useCameraRoll();
   const fav = favorites.use().ids;
   const images = useMemo(
     () => [
       ...photosWithImages(photos),
-      ...shots.map((shot) => ({ id: shot.id, file: shot.kind === "video" ? "CAPTURE_VIDEO" : "CAPTURE", url: shot.url, sourceIndex: -1 })),
+      ...shots.map((shot) => ({
+        id: shot.id,
+        file: shot.kind === "video" ? "CAPTURE_VIDEO" : "CAPTURE",
+        url: shot.url,
+        sourceIndex: -1,
+      })),
     ],
     [photos, shots],
   );

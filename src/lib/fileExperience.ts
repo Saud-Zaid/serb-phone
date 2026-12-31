@@ -114,7 +114,8 @@ export function isFileOpened(): boolean {
 export function getOpenedApps(): AppId[] {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem("serb.openedApps") ?? "[]");
-    if (Array.isArray(value)) return Array.from(new Set([...openedAppsMemory, ...value.filter(app)]));
+    if (Array.isArray(value))
+      return Array.from(new Set([...openedAppsMemory, ...value.filter(app)]));
   } catch {
     /* Fall back to in-memory tracking. */
   }
