@@ -52,8 +52,11 @@ export function FilesApp({
   initialFolder,
 }: FilesAppProps) {
   const [focusFolder = null, focusDoc] = initialFolder ? initialFolder.split(/\/(.*)/s) : [];
-  const [doc, setDoc] = useState<FileDocument | null>(() =>
-    FILE_DISPLAY_ITEMS.find((item) => item.name === focusFolder)?.items.find((d) => d.name === focusDoc) ?? null,
+  const [doc, setDoc] = useState<FileDocument | null>(
+    () =>
+      FILE_DISPLAY_ITEMS.find((item) => item.name === focusFolder)?.items.find(
+        (d) => d.name === focusDoc,
+      ) ?? null,
   );
   const [sort, setSort] = useState<Sort>("default");
   const [menu, setMenu] = useState(false);
@@ -63,7 +66,9 @@ export function FilesApp({
     return isFileOpened() ? "reveal" : "code";
   });
   const [folderName, setFolderName] = useState<string | null>(() =>
-    FILE_DISPLAY_ITEMS.some((item) => item.folder && item.name === focusFolder) ? focusFolder : null,
+    FILE_DISPLAY_ITEMS.some((item) => item.folder && item.name === focusFolder)
+      ? focusFolder
+      : null,
   );
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("تصفح");
@@ -124,7 +129,9 @@ export function FilesApp({
           >
             تم
           </Button>
-          <p dir="auto" className="max-w-[200px] truncate text-[15px] font-semibold">{doc.name}</p>
+          <p dir="auto" className="max-w-[200px] truncate text-[15px] font-semibold">
+            {doc.name}
+          </p>
           <Button
             variant="ios"
             size="unstyled"
@@ -137,14 +144,22 @@ export function FilesApp({
             }}
             className="justify-self-end text-ios-blue"
           >
-            {copied ? <Check className="h-[22px] w-[22px]" /> : <Share className="h-[22px] w-[22px]" />}
+            {copied ? (
+              <Check className="h-[22px] w-[22px]" />
+            ) : (
+              <Share className="h-[22px] w-[22px]" />
+            )}
           </Button>
         </div>
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 py-5">
           {image ? (
             <img src={image} alt="" className="w-full rounded-[12px] object-contain" />
           ) : (
-            <p dir="rtl" data-testid="file-doc-body" className="whitespace-pre-wrap break-words text-[15px] leading-8 [unicode-bidi:plaintext]">
+            <p
+              dir="rtl"
+              data-testid="file-doc-body"
+              className="whitespace-pre-wrap break-words text-[15px] leading-8 [unicode-bidi:plaintext]"
+            >
               {doc.body}
             </p>
           )}
@@ -157,7 +172,9 @@ export function FilesApp({
       </div>
     );
   }
-  const allDocs = FILE_DISPLAY_ITEMS.flatMap((item) => item.items.map((d) => ({ ...d, folder: item.name })));
+  const allDocs = FILE_DISPLAY_ITEMS.flatMap((item) =>
+    item.items.map((d) => ({ ...d, folder: item.name })),
+  );
   const docRow = (d: FileDocument & { folder?: string }, detail?: string) => (
     <Button
       key={`${d.folder ?? ""}/${d.name}`}
@@ -169,7 +186,9 @@ export function FilesApp({
     >
       <DocIcon doc={d} />
       <span className="min-w-0 flex-1">
-        <span dir="auto" className="block truncate text-[16px] font-medium">{d.name}</span>
+        <span dir="auto" className="block truncate text-[16px] font-medium">
+          {d.name}
+        </span>
         <span dir="auto" className="mt-1 block text-[12px] text-muted-foreground">
           {detail ?? [formatMessageTime(d.modified), d.size].filter(Boolean).join(" · ")}
         </span>
@@ -179,7 +198,8 @@ export function FilesApp({
   const rootItems = FILE_DISPLAY_ITEMS.filter(
     (item) => (item.folder || file?.name === item.name) && item.name.includes(query),
   );
-  const sortedRoot = sort === "name" ? [...rootItems].sort((a, b) => a.name.localeCompare(b.name, "ar")) : rootItems;
+  const sortedRoot =
+    sort === "name" ? [...rootItems].sort((a, b) => a.name.localeCompare(b.name, "ar")) : rootItems;
   return (
     <div
       dir="rtl"
@@ -213,7 +233,11 @@ export function FilesApp({
             }}
             className="justify-self-end text-ios-blue"
           >
-            {copied ? <Check className="h-[22px] w-[22px]" /> : <Share className="h-[22px] w-[22px]" />}
+            {copied ? (
+              <Check className="h-[22px] w-[22px]" />
+            ) : (
+              <Share className="h-[22px] w-[22px]" />
+            )}
           </Button>
         </div>
       )}
@@ -268,10 +292,12 @@ export function FilesApp({
                 data-testid="files-menu-sheet"
                 className="absolute top-14 left-4 z-30 w-52 overflow-hidden rounded-[12px] bg-ios-surface-elevated text-foreground shadow-2xl"
               >
-                {([
-                  ["default", "الترتيب الافتراضي"],
-                  ["name", "حسب الاسم"],
-                ] as const).map(([id, label]) => (
+                {(
+                  [
+                    ["default", "الترتيب الافتراضي"],
+                    ["name", "حسب الاسم"],
+                  ] as const
+                ).map(([id, label]) => (
                   <Button
                     key={id}
                     variant="ios"
@@ -289,7 +315,13 @@ export function FilesApp({
               </div>
             )}
             <h1 className="mt-3 text-right text-[30px] font-bold">
-              <bdi dir="auto">{tab === "حديثة" ? "حديثة" : tab === "مشترك" ? "مشترك" : (folderName ?? "على الـ iPhone")}</bdi>
+              <bdi dir="auto">
+                {tab === "حديثة"
+                  ? "حديثة"
+                  : tab === "مشترك"
+                    ? "مشترك"
+                    : (folderName ?? "على الـ iPhone")}
+              </bdi>
             </h1>
             {!folderName && tab === "تصفح" && (
               <div className="mt-3 flex items-center gap-2 rounded-lg bg-ios-surface-elevated px-3 py-2">
@@ -306,22 +338,40 @@ export function FilesApp({
             )}
           </header>
           {tab === "حديثة" ? (
-            <div data-testid="files-recents" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4">
-              {allDocs.filter((d) => d.kind === "doc").map((d) => docRow(d, `${d.folder} · ${formatMessageTime(d.modified)}`))}
+            <div
+              data-testid="files-recents"
+              className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4"
+            >
+              {allDocs
+                .filter((d) => d.kind === "doc")
+                .map((d) => docRow(d, `${d.folder} · ${formatMessageTime(d.modified)}`))}
             </div>
           ) : tab === "مشترك" ? (
-            <div data-testid="files-shared" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4">
+            <div
+              data-testid="files-shared"
+              className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4"
+            >
               {allDocs.filter((d) => d.sharedBy).map((d) => docRow(d, `شاركه: ${d.sharedBy}`))}
             </div>
           ) : folderName ? (
             (() => {
               const docs = FILE_DISPLAY_ITEMS.find((item) => item.name === folderName)?.items ?? [];
               return docs.length ? (
-                <div key={folderName} data-testid="files-folder-contents" className="rtl-push-view no-scrollbar min-h-0 flex-1 overflow-y-auto px-4">
-                  {(sort === "name" ? [...docs].sort((a, b) => a.name.localeCompare(b.name, "ar")) : docs).map((d) => docRow(d))}
+                <div
+                  key={folderName}
+                  data-testid="files-folder-contents"
+                  className="rtl-push-view no-scrollbar min-h-0 flex-1 overflow-y-auto px-4"
+                >
+                  {(sort === "name"
+                    ? [...docs].sort((a, b) => a.name.localeCompare(b.name, "ar"))
+                    : docs
+                  ).map((d) => docRow(d))}
                 </div>
               ) : (
-                <div key={folderName} className="rtl-push-view flex min-h-0 flex-1 items-center justify-center text-[17px] text-muted-foreground">
+                <div
+                  key={folderName}
+                  className="rtl-push-view flex min-h-0 flex-1 items-center justify-center text-[17px] text-muted-foreground"
+                >
                   لا توجد عناصر
                 </div>
               );
@@ -365,7 +415,9 @@ export function FilesApp({
                     >
                       {item.modified ? formatMessageTime(item.modified) : null}
                       {item.empty ? `${item.modified ? " · " : ""}فارغ` : ""}
-                      {item.items.length ? ` · ${item.items.length.toLocaleString("ar-SA")} عناصر` : ""}
+                      {item.items.length
+                        ? ` · ${item.items.length.toLocaleString("ar-SA")} عناصر`
+                        : ""}
                     </span>
                   </span>
                 </Button>

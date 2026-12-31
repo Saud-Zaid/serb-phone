@@ -4,7 +4,16 @@ import { DEFAULT_ALARMS, WORLD_CLOCKS } from "@/data/phoneContent";
 import { arabicDigits } from "@/lib/messageTime";
 import { createPhoneStore, uid } from "@/lib/phoneStore";
 import { haptic } from "@/lib/phoneSettings";
-import { AppScreen, LargeTitle, Sheet, TabBar, Tap, Toggle, pad2, type SystemAppProps } from "./kit";
+import {
+  AppScreen,
+  LargeTitle,
+  Sheet,
+  TabBar,
+  Tap,
+  Toggle,
+  pad2,
+  type SystemAppProps,
+} from "./kit";
 
 type Tab = "world" | "alarms" | "stopwatch" | "timer";
 const TABS = [
@@ -20,7 +29,10 @@ interface Alarm {
   label: string;
   on: boolean;
 }
-export const alarmStore = createPhoneStore<{ alarms: Alarm[] }>({ alarms: DEFAULT_ALARMS }, "serb.alarms");
+export const alarmStore = createPhoneStore<{ alarms: Alarm[] }>(
+  { alarms: DEFAULT_ALARMS },
+  "serb.alarms",
+);
 /** Stopwatch and timer keep running while the app is closed, like on iOS. */
 const runStore = createPhoneStore({
   swStart: 0,
@@ -56,7 +68,9 @@ function fmtDuration(ms: number, centis = true) {
 
 function beep() {
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
     [0, 0.35, 0.7].forEach((offset) => {
@@ -77,7 +91,9 @@ function beep() {
 }
 
 export function ClockApp({ focus }: SystemAppProps) {
-  const [tab, setTab] = useState<Tab>(focus === "timer" || focus === "stopwatch" || focus === "alarms" ? focus : "world");
+  const [tab, setTab] = useState<Tab>(
+    focus === "timer" || focus === "stopwatch" || focus === "alarms" ? focus : "world",
+  );
   return (
     <AppScreen testId="clock-app" className="bg-hardware">
       {tab === "world" && <WorldClock />}
@@ -95,17 +111,32 @@ function WorldClock() {
     <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
       <LargeTitle>الساعة العالمية</LargeTitle>
       {WORLD_CLOCKS.map((c) => {
-        const parts = new Intl.DateTimeFormat("en-US", { timeZone: c.timeZone, hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: c.timeZone,
+          hour: "numeric",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }).formatToParts(now);
         const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
         const m = parts.find((p) => p.type === "minute")?.value ?? "00";
-        const riyadh = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Riyadh", hour: "numeric", hourCycle: "h23" }).format(now);
+        const riyadh = new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Riyadh",
+          hour: "numeric",
+          hourCycle: "h23",
+        }).format(now);
         const diff = ((h - Number(riyadh) + 36) % 24) - 12;
         const t = to12(`${h}:${m}`);
         return (
-          <div key={c.id} data-testid={`world-clock-${c.id}`} className="mx-4 flex items-end justify-between border-b border-border py-3">
+          <div
+            key={c.id}
+            data-testid={`world-clock-${c.id}`}
+            className="mx-4 flex items-end justify-between border-b border-border py-3"
+          >
             <div>
               <p className="text-[12px] text-muted-foreground">
-                {diff === 0 ? "اليوم، نفس الوقت" : `${diff > 0 ? "+" : "−"}${arabicDigits(Math.abs(diff))} ساعة`}
+                {diff === 0
+                  ? "اليوم، نفس الوقت"
+                  : `${diff > 0 ? "+" : "−"}${arabicDigits(Math.abs(diff))} ساعة`}
               </p>
               <p className="text-[22px]">{c.city}</p>
             </div>
@@ -142,11 +173,17 @@ function Alarms() {
         {sorted.map((alarm) => {
           const t = to12(alarm.time);
           return (
-            <div key={alarm.id} data-testid="alarm-row" className="mx-4 flex items-center gap-3 border-b border-border py-3">
+            <div
+              key={alarm.id}
+              data-testid="alarm-row"
+              className="mx-4 flex items-center gap-3 border-b border-border py-3"
+            >
               {editing && (
                 <Tap
                   aria-label={`حذف ${alarm.label}`}
-                  onClick={() => alarmStore.set((s) => ({ alarms: s.alarms.filter((a) => a.id !== alarm.id) }))}
+                  onClick={() =>
+                    alarmStore.set((s) => ({ alarms: s.alarms.filter((a) => a.id !== alarm.id) }))
+                  }
                   className="h-6 w-6 rounded-full bg-ios-red text-[18px] leading-none"
                 >
                   −
@@ -157,12 +194,18 @@ function Alarms() {
                   {t.clock}
                   <span className="ms-1 text-[20px]">{t.period}</span>
                 </p>
-                <p dir="auto" className="mt-1 truncate text-[13px]">{alarm.label}</p>
+                <p dir="auto" className="mt-1 truncate text-[13px]">
+                  {alarm.label}
+                </p>
               </div>
               <Toggle
                 label={`منبه ${alarm.label}`}
                 checked={alarm.on}
-                onChange={(on) => alarmStore.set((s) => ({ alarms: s.alarms.map((a) => (a.id === alarm.id ? { ...a, on } : a)) }))}
+                onChange={(on) =>
+                  alarmStore.set((s) => ({
+                    alarms: s.alarms.map((a) => (a.id === alarm.id ? { ...a, on } : a)),
+                  }))
+                }
               />
             </div>
           );
@@ -170,12 +213,29 @@ function Alarms() {
       </div>
       <Sheet open={adding} onClose={() => setAdding(false)} title="منبه جديد" testId="alarm-sheet">
         <div className="space-y-4 px-4 py-4">
-          <input type="time" aria-label="الوقت" value={time} onChange={(e) => setTime(e.target.value)} className="w-full rounded-lg bg-ios-surface px-3 py-3 text-center text-[28px] [color-scheme:dark]" />
-          <input dir="auto" aria-label="التسمية" value={label} onChange={(e) => setLabel(e.target.value)} className="w-full rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] outline-none" />
+          <input
+            type="time"
+            aria-label="الوقت"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            className="w-full rounded-lg bg-ios-surface px-3 py-3 text-center text-[28px] [color-scheme:dark]"
+          />
+          <input
+            dir="auto"
+            aria-label="التسمية"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            className="w-full rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] outline-none"
+          />
           <Tap
             onClick={() => {
               if (!time) return;
-              alarmStore.set((s) => ({ alarms: [...s.alarms, { id: uid("alarm"), time, label: label.trim() || "منبه", on: true }] }));
+              alarmStore.set((s) => ({
+                alarms: [
+                  ...s.alarms,
+                  { id: uid("alarm"), time, label: label.trim() || "منبه", on: true },
+                ],
+              }));
               setAdding(false);
             }}
             className="w-full rounded-xl bg-ios-amber py-3 text-[16px] font-semibold text-hardware"
@@ -195,13 +255,18 @@ function Stopwatch() {
   const lapStart = run.laps.reduce((a, b) => a + b, 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p data-testid="stopwatch-display" className="font-display mt-16 text-center text-[64px] font-thin tabular-nums" dir="ltr">
+      <p
+        data-testid="stopwatch-display"
+        className="font-display mt-16 text-center text-[64px] font-thin tabular-nums"
+        dir="ltr"
+      >
         {fmtDuration(elapsed)}
       </p>
       <div className="mt-10 flex justify-between px-6">
         <Tap
           onClick={() => {
-            if (run.swRunning) runStore.set((s) => ({ ...s, laps: [...s.laps, elapsed - lapStart] }));
+            if (run.swRunning)
+              runStore.set((s) => ({ ...s, laps: [...s.laps, elapsed - lapStart] }));
             else runStore.set((s) => ({ ...s, swElapsed: 0, laps: [] }));
           }}
           className="h-20 w-20 rounded-full bg-foreground/15 text-[15px]"
@@ -212,7 +277,9 @@ function Stopwatch() {
           data-testid="stopwatch-toggle"
           onClick={() =>
             runStore.set((s) =>
-              s.swRunning ? { ...s, swRunning: false, swElapsed: s.swElapsed + Date.now() - s.swStart } : { ...s, swRunning: true, swStart: Date.now() },
+              s.swRunning
+                ? { ...s, swRunning: false, swElapsed: s.swElapsed + Date.now() - s.swStart }
+                : { ...s, swRunning: true, swStart: Date.now() },
             )
           }
           className={`h-20 w-20 rounded-full text-[15px] ${run.swRunning ? "bg-ios-red/25 text-ios-red" : "bg-ios-green/25 text-ios-green"}`}
@@ -224,15 +291,21 @@ function Stopwatch() {
         {run.swRunning && (
           <div className="flex justify-between border-b border-border py-2.5 text-[15px]">
             <span>لفّة {arabicDigits(run.laps.length + 1)}</span>
-            <span dir="ltr" className="tabular-nums">{fmtDuration(elapsed - lapStart)}</span>
+            <span dir="ltr" className="tabular-nums">
+              {fmtDuration(elapsed - lapStart)}
+            </span>
           </div>
         )}
-        {run.laps.map((lap, i) => (
-          <div key={i} className="flex justify-between border-b border-border py-2.5 text-[15px]">
-            <span>لفّة {arabicDigits(i + 1)}</span>
-            <span dir="ltr" className="tabular-nums">{fmtDuration(lap)}</span>
-          </div>
-        )).reverse()}
+        {run.laps
+          .map((lap, i) => (
+            <div key={i} className="flex justify-between border-b border-border py-2.5 text-[15px]">
+              <span>لفّة {arabicDigits(i + 1)}</span>
+              <span dir="ltr" className="tabular-nums">
+                {fmtDuration(lap)}
+              </span>
+            </div>
+          ))
+          .reverse()}
       </div>
     </div>
   );
@@ -264,10 +337,33 @@ function Timer() {
     <div className="flex min-h-0 flex-1 flex-col items-center">
       <div className="relative mt-10 h-60 w-60">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-          <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="3" />
-          <circle cx="50" cy="50" r="46" fill="none" className="text-ios-amber" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={289} strokeDashoffset={289 * (1 - progress)} />
+          <circle
+            cx="50"
+            cy="50"
+            r="46"
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.15"
+            strokeWidth="3"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r="46"
+            fill="none"
+            className="text-ios-amber"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={289}
+            strokeDashoffset={289 * (1 - progress)}
+          />
         </svg>
-        <p data-testid="timer-display" dir="ltr" className="font-display absolute inset-0 flex items-center justify-center text-[50px] font-thin tabular-nums">
+        <p
+          data-testid="timer-display"
+          dir="ltr"
+          className="font-display absolute inset-0 flex items-center justify-center text-[50px] font-thin tabular-nums"
+        >
           {left <= 0 ? "انتهى ⏰" : fmtDuration(left, false)}
         </p>
       </div>
@@ -286,16 +382,27 @@ function Timer() {
         </div>
       )}
       <div className="mt-8 flex w-full justify-between px-6">
-        <Tap onClick={() => runStore.set((s) => ({ ...s, timerRunning: false, timerLeft: s.timerTotal }))} className="h-20 w-20 rounded-full bg-foreground/15 text-[15px]">
+        <Tap
+          onClick={() =>
+            runStore.set((s) => ({ ...s, timerRunning: false, timerLeft: s.timerTotal }))
+          }
+          className="h-20 w-20 rounded-full bg-foreground/15 text-[15px]"
+        >
           إلغاء
         </Tap>
         <Tap
           data-testid="timer-toggle"
           onClick={() =>
             runStore.set((s) => {
-              if (s.timerRunning) return { ...s, timerRunning: false, timerLeft: s.timerEnd - Date.now() };
+              if (s.timerRunning)
+                return { ...s, timerRunning: false, timerLeft: s.timerEnd - Date.now() };
               const remaining = s.timerLeft > 0 ? s.timerLeft : s.timerTotal;
-              return { ...s, timerRunning: true, timerEnd: Date.now() + remaining, timerLeft: remaining };
+              return {
+                ...s,
+                timerRunning: true,
+                timerEnd: Date.now() + remaining,
+                timerLeft: remaining,
+              };
             })
           }
           className={`h-20 w-20 rounded-full text-[15px] ${run.timerRunning ? "bg-ios-amber/25 text-ios-amber" : "bg-ios-green/25 text-ios-green"}`}

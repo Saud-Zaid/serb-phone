@@ -11,12 +11,7 @@ interface AppSwitcherProps {
   onClose: () => void;
 }
 
-export function AppSwitcher({
-  recentApps,
-  onSelectApp,
-  onDismissApp,
-  onClose,
-}: AppSwitcherProps) {
+export function AppSwitcher({ recentApps, onSelectApp, onDismissApp, onClose }: AppSwitcherProps) {
   return (
     <div
       className="phone-safe-screen relative flex h-full w-full flex-col justify-between overflow-hidden text-white"
@@ -38,7 +33,9 @@ export function AppSwitcher({
       {recentApps.length === 0 ? (
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
           <p className="text-[14px] text-white/75">لا توجد تطبيقات مفتوحة حالياً</p>
-          <p className="mt-1 text-[12px] text-white/50">افتح أي تطبيق ثم اسحب للأعلى للتبديل بينها</p>
+          <p className="mt-1 text-[12px] text-white/50">
+            افتح أي تطبيق ثم اسحب للأعلى للتبديل بينها
+          </p>
         </div>
       ) : (
         <div
@@ -48,14 +45,13 @@ export function AppSwitcher({
           {recentApps.map((appId) => {
             const meta = APP_META[appId];
             return (
-              <div
-                key={appId}
-                className="flex h-[430px] w-[220px] shrink-0 flex-col gap-2"
-              >
+              <div key={appId} className="flex h-[430px] w-[220px] shrink-0 flex-col gap-2">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <IosAppIcon appId={appId} size="sm" />
-                    <span dir="auto" className="text-[13px] font-semibold">{meta.label}</span>
+                    <span dir="auto" className="text-[13px] font-semibold">
+                      {meta.label}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -79,7 +75,9 @@ export function AppSwitcher({
                     <IosAppIcon appId={appId} size="md" />
                   </div>
                   <div>
-                    <p dir="auto" className="text-[16px] font-bold text-white">{meta.label}</p>
+                    <p dir="auto" className="text-[16px] font-bold text-white">
+                      {meta.label}
+                    </p>
                   </div>
                   <div className="h-1.5 w-16 self-center rounded-full bg-white/30" />
                 </button>

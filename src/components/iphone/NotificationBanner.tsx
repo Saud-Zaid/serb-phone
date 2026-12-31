@@ -10,7 +10,11 @@ interface NotificationBannerProps {
   onDismiss: () => void;
 }
 
-export function NotificationBanner({ notification: current, onTap, onDismiss }: NotificationBannerProps) {
+export function NotificationBanner({
+  notification: current,
+  onTap,
+  onDismiss,
+}: NotificationBannerProps) {
   const { displayed: notification, exiting } = useExitingBanner(current);
   if (!notification) return null;
 

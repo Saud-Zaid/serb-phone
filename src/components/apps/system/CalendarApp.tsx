@@ -9,13 +9,38 @@ import {
 } from "@/data/phoneContent";
 import { arabicDigits } from "@/lib/messageTime";
 import { createPhoneStore, uid } from "@/lib/phoneStore";
-import { AppScreen, NavBar, Sheet, TONE_BG, TONE_TEXT, Tap, pad2, type SystemAppProps } from "./kit";
+import {
+  AppScreen,
+  NavBar,
+  Sheet,
+  TONE_BG,
+  TONE_TEXT,
+  Tap,
+  pad2,
+  type SystemAppProps,
+} from "./kit";
 
-const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const MONTHS = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "مايو",
+  "يونيو",
+  "يوليو",
+  "أغسطس",
+  "سبتمبر",
+  "أكتوبر",
+  "نوفمبر",
+  "ديسمبر",
+];
 const WEEKDAYS = ["ح", "ن", "ث", "ر", "خ", "ج", "س"];
 const WEEKDAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
-export const userEvents = createPhoneStore<{ events: CalendarEvent[]; removed: string[] }>({ events: [], removed: [] }, "serb.events");
+export const userEvents = createPhoneStore<{ events: CalendarEvent[]; removed: string[] }>(
+  { events: [], removed: [] },
+  "serb.events",
+);
 
 const iso = (y: number, m: number, d: number) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
 function riyadhToday() {
@@ -29,7 +54,11 @@ function fmtTime(t: string) {
 }
 
 /** All events (fixed + user + weekly SARAB meetups) falling on an ISO date. */
-export function eventsOn(date: string, extra: CalendarEvent[] = [], removed: string[] = []): CalendarEvent[] {
+export function eventsOn(
+  date: string,
+  extra: CalendarEvent[] = [],
+  removed: string[] = [],
+): CalendarEvent[] {
   const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   const recurring: CalendarEvent[] =
@@ -81,7 +110,9 @@ export function CalendarApp({ focus, onOpenApp }: SystemAppProps) {
       <AppScreen testId="calendar-event-detail" className="rtl-push-view">
         <NavBar back={MONTHS[sm - 1]} onBack={() => setOpenEvent(null)} tone="text-ios-red" />
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-3">
-          <h1 dir="auto" className="text-[24px] font-bold leading-snug">{openEvent.title}</h1>
+          <h1 dir="auto" className="text-[24px] font-bold leading-snug">
+            {openEvent.title}
+          </h1>
           {openEvent.location && (
             <p className="mt-2 flex items-center gap-1.5 text-[14px] text-muted-foreground">
               <MapPin className="h-4 w-4" />
@@ -92,22 +123,32 @@ export function CalendarApp({ focus, onOpenApp }: SystemAppProps) {
             {WEEKDAY_NAMES[selWeekday]}، {arabicDigits(sd)} {MONTHS[sm - 1]} {arabicDigits(sy)}
           </p>
           <p className="mt-1 text-[15px] text-muted-foreground">
-            {openEvent.allDay ? "طوال اليوم" : `من ${fmtTime(openEvent.start)}${openEvent.end ? ` إلى ${fmtTime(openEvent.end)}` : ""}`}
+            {openEvent.allDay
+              ? "طوال اليوم"
+              : `من ${fmtTime(openEvent.start)}${openEvent.end ? ` إلى ${fmtTime(openEvent.end)}` : ""}`}
           </p>
           {openEvent.notes && (
             <div className="mt-6 rounded-[12px] bg-ios-surface-elevated p-4">
               <p className="text-[12px] text-muted-foreground">ملاحظات</p>
-              <p dir="auto" className="mt-1 whitespace-pre-line text-[15px] leading-7">{openEvent.notes}</p>
+              <p dir="auto" className="mt-1 whitespace-pre-line text-[15px] leading-7">
+                {openEvent.notes}
+              </p>
             </div>
           )}
           {openEvent.link && (
-            <Tap onClick={() => openEvent.link && onOpenApp?.(openEvent.link.target)} className="mt-4 w-full rounded-[12px] bg-ios-surface-elevated px-4 py-3 text-[15px] text-ios-blue">
+            <Tap
+              onClick={() => openEvent.link && onOpenApp?.(openEvent.link.target)}
+              className="mt-4 w-full rounded-[12px] bg-ios-surface-elevated px-4 py-3 text-[15px] text-ios-blue"
+            >
               {openEvent.link.label}
             </Tap>
           )}
           <Tap
             onClick={() => {
-              userEvents.set((s) => ({ events: s.events.filter((e) => e.id !== openEvent.id), removed: [...s.removed, openEvent.id] }));
+              userEvents.set((s) => ({
+                events: s.events.filter((e) => e.id !== openEvent.id),
+                removed: [...s.removed, openEvent.id],
+              }));
               setOpenEvent(null);
             }}
             className="mt-4 w-full gap-2 rounded-[12px] bg-ios-surface-elevated px-4 py-3 text-[15px] text-ios-red"
@@ -162,7 +203,14 @@ export function CalendarApp({ focus, onOpenApp }: SystemAppProps) {
           const isSel = date === selected;
           const isToday = date === today;
           return (
-            <Tap key={date} data-testid={`calendar-day-${date}`} aria-label={`${arabicDigits(day)} ${MONTHS[cursor.m]}`} aria-pressed={isSel} onClick={() => setSelected(date)} className="flex h-11 flex-col items-center justify-start gap-0.5 rounded-none">
+            <Tap
+              key={date}
+              data-testid={`calendar-day-${date}`}
+              aria-label={`${arabicDigits(day)} ${MONTHS[cursor.m]}`}
+              aria-pressed={isSel}
+              onClick={() => setSelected(date)}
+              className="flex h-11 flex-col items-center justify-start gap-0.5 rounded-none"
+            >
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-[17px] ${isSel ? (isToday ? "bg-ios-red font-semibold" : "bg-foreground font-semibold text-hardware") : isToday ? "font-semibold text-ios-red" : ""}`}
               >
@@ -185,13 +233,26 @@ export function CalendarApp({ focus, onOpenApp }: SystemAppProps) {
           <p className="py-8 text-center text-[15px] text-muted-foreground">لا توجد أحداث</p>
         ) : (
           dayEvents.map((event) => (
-            <Tap key={event.id} data-testid="calendar-event" onClick={() => setOpenEvent(event)} className="mb-2 flex w-full items-stretch gap-3 rounded-[10px] bg-ios-surface-elevated p-3 text-right">
+            <Tap
+              key={event.id}
+              data-testid="calendar-event"
+              onClick={() => setOpenEvent(event)}
+              className="mb-2 flex w-full items-stretch gap-3 rounded-[10px] bg-ios-surface-elevated p-3 text-right"
+            >
               <span className={`w-1 shrink-0 rounded-full ${TONE_BG[event.tone]}`} />
               <span className="min-w-0 flex-1">
-                <span dir="auto" className="block truncate text-[15px] font-semibold">{event.title}</span>
-                {event.location && <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{event.location}</span>}
+                <span dir="auto" className="block truncate text-[15px] font-semibold">
+                  {event.title}
+                </span>
+                {event.location && (
+                  <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
+                    {event.location}
+                  </span>
+                )}
               </span>
-              <span className={`flex shrink-0 items-center gap-1 text-[12px] ${TONE_TEXT[event.tone]}`}>
+              <span
+                className={`flex shrink-0 items-center gap-1 text-[12px] ${TONE_TEXT[event.tone]}`}
+              >
                 <Clock3 className="h-3.5 w-3.5" />
                 {fmtTime(event.start)}
               </span>
@@ -211,21 +272,53 @@ function AddEvent({ open, date, onClose }: { open: boolean; date: string; onClos
   return (
     <Sheet open={open} onClose={onClose} title="حدث جديد" testId="event-sheet">
       <div className="space-y-3 px-4 py-4">
-        <input dir="auto" aria-label="العنوان" placeholder="العنوان" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] outline-none" />
+        <input
+          dir="auto"
+          aria-label="العنوان"
+          placeholder="العنوان"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] outline-none"
+        />
         <div className="flex gap-2">
-          <input type="date" aria-label="التاريخ" defaultValue={date} id="event-date" className="min-w-0 flex-1 rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] [color-scheme:dark]" />
-          <input type="time" aria-label="الوقت" value={start} onChange={(e) => setStart(e.target.value)} className="w-28 rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] [color-scheme:dark]" />
+          <input
+            type="date"
+            aria-label="التاريخ"
+            defaultValue={date}
+            id="event-date"
+            className="min-w-0 flex-1 rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] [color-scheme:dark]"
+          />
+          <input
+            type="time"
+            aria-label="الوقت"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            className="w-28 rounded-lg bg-ios-surface px-3 py-2.5 text-[15px] [color-scheme:dark]"
+          />
         </div>
         <div className="flex justify-center gap-3">
           {(Object.keys(TONE_BG) as EventTone[]).map((t) => (
-            <Tap key={t} aria-label={t} aria-pressed={tone === t} onClick={() => setTone(t)} className={`h-7 w-7 rounded-full ${TONE_BG[t]} ${tone === t ? "ring-2 ring-foreground ring-offset-2 ring-offset-ios-surface-elevated" : ""}`} />
+            <Tap
+              key={t}
+              aria-label={t}
+              aria-pressed={tone === t}
+              onClick={() => setTone(t)}
+              className={`h-7 w-7 rounded-full ${TONE_BG[t]} ${tone === t ? "ring-2 ring-foreground ring-offset-2 ring-offset-ios-surface-elevated" : ""}`}
+            />
           ))}
         </div>
         <Tap
           onClick={() => {
-            const chosen = (document.getElementById("event-date") as HTMLInputElement | null)?.value || date;
+            const chosen =
+              (document.getElementById("event-date") as HTMLInputElement | null)?.value || date;
             if (!title.trim()) return;
-            userEvents.set((s) => ({ ...s, events: [...s.events, { id: uid("event"), title: title.trim(), date: chosen, start, tone }] }));
+            userEvents.set((s) => ({
+              ...s,
+              events: [
+                ...s.events,
+                { id: uid("event"), title: title.trim(), date: chosen, start, tone },
+              ],
+            }));
             setTitle("");
             onClose();
           }}

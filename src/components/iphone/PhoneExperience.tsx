@@ -212,7 +212,10 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
       if (appLayer.current?.animate) {
         const reduced = prefersReducedMotion();
         const motion = phoneMotion(originTransform(), true, reduced);
-        const animation = appLayer.current.animate(motion.frames, { ...motion.options, fill: "forwards" });
+        const animation = appLayer.current.animate(motion.frames, {
+          ...motion.options,
+          fill: "forwards",
+        });
         appAnimation.current = animation;
         void animation.finished.then(finish, finish);
       } else finish();
@@ -236,7 +239,11 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
         );
       case "whatsapp":
         return (
-          <WhatsAppApp initialChatId={whatsappChatId} initialPinned={jumpToPinned} onOpenApp={openApp} />
+          <WhatsAppApp
+            initialChatId={whatsappChatId}
+            initialPinned={jumpToPinned}
+            onOpenApp={openApp}
+          />
         );
       case "photos":
         return (

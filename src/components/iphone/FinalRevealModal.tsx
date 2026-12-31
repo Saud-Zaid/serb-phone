@@ -25,9 +25,15 @@ export function FinalRevealModal({ open, onClose }: FinalRevealModalProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex min-h-[54px] items-center justify-between border-b border-border px-5">
-          <span dir="auto" className="w-8 text-[12px] text-notes-muted">iCloud</span>
-          <time dir="auto" className="text-[12px] text-notes-muted">{arabicDigits(FINAL_NOTE.dateLabel)}</time>
-          <Button variant="ios" size="unstyled"
+          <span dir="auto" className="w-8 text-[12px] text-notes-muted">
+            iCloud
+          </span>
+          <time dir="auto" className="text-[12px] text-notes-muted">
+            {arabicDigits(FINAL_NOTE.dateLabel)}
+          </time>
+          <Button
+            variant="ios"
+            size="unstyled"
             type="button"
             onClick={onClose}
             aria-label="إغلاق الملاحظة"

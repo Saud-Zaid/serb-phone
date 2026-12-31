@@ -11,7 +11,13 @@ const W = 390;
 const H = 520;
 
 /** Paint the simulated viewfinder: Saud's desk at Tuwaiq (back) or a sleepy selfie (front). */
-export function paintScene(ctx: CanvasRenderingContext2D, t: number, front: boolean, zoom: number, portrait: boolean) {
+export function paintScene(
+  ctx: CanvasRenderingContext2D,
+  t: number,
+  front: boolean,
+  zoom: number,
+  portrait: boolean,
+) {
   const sway = Math.sin(t / 900) * 3;
   ctx.save();
   ctx.clearRect(0, 0, W, H);
@@ -80,7 +86,13 @@ export function paintScene(ctx: CanvasRenderingContext2D, t: number, front: bool
     ctx.fillStyle = "#0f1730";
     ctx.fillRect(118, 308, 174, 104);
     const nodes = [
-      [150, 340], [200, 330], [250, 350], [175, 385], [235, 395], [265, 330], [205, 365],
+      [150, 340],
+      [200, 330],
+      [250, 350],
+      [175, 385],
+      [235, 395],
+      [265, 330],
+      [205, 365],
     ] as const;
     ctx.strokeStyle = "rgba(160,140,255,0.55)";
     ctx.lineWidth = 1.2;
@@ -171,7 +183,10 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
     }
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
-      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: front ? "user" : "environment" }, audio: false });
+      const media = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: front ? "user" : "environment" },
+        audio: false,
+      });
       stream.current = media;
       setLive(true);
       requestAnimationFrame(() => {
@@ -194,7 +209,13 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
     if (live && video.current && video.current.videoWidth) {
       const v = video.current;
       const scale = Math.max(W / v.videoWidth, H / v.videoHeight) * zoom;
-      ctx.drawImage(v, (W - v.videoWidth * scale) / 2, (H - v.videoHeight * scale) / 2, v.videoWidth * scale, v.videoHeight * scale);
+      ctx.drawImage(
+        v,
+        (W - v.videoWidth * scale) / 2,
+        (H - v.videoHeight * scale) / 2,
+        v.videoWidth * scale,
+        v.videoHeight * scale,
+      );
     } else if (canvas.current) {
       ctx.drawImage(canvas.current, 0, 0);
     }
@@ -229,17 +250,32 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
   const elapsed = recording === null ? 0 : Math.floor((now - recording) / 1000);
 
   return (
-    <div dir="rtl" data-testid="camera-app" className="phone-safe-screen relative flex h-full w-full flex-col bg-hardware text-icon-paper">
+    <div
+      dir="rtl"
+      data-testid="camera-app"
+      className="phone-safe-screen relative flex h-full w-full flex-col bg-hardware text-icon-paper"
+    >
       <div className="flex h-11 shrink-0 items-center justify-between px-5">
-        <Tap aria-label={flash ? "إيقاف الفلاش" : "تشغيل الفلاش"} aria-pressed={flash} onClick={() => setFlash((f) => !f)} className={flash ? "text-ios-amber" : ""}>
+        <Tap
+          aria-label={flash ? "إيقاف الفلاش" : "تشغيل الفلاش"}
+          aria-pressed={flash}
+          onClick={() => setFlash((f) => !f)}
+          className={flash ? "text-ios-amber" : ""}
+        >
           {flash ? <Zap className="h-5 w-5 fill-current" /> : <ZapOff className="h-5 w-5" />}
         </Tap>
         {recording !== null ? (
-          <span data-testid="camera-rec" className="rounded-md bg-ios-red px-2 py-0.5 text-[13px] tabular-nums">
+          <span
+            data-testid="camera-rec"
+            className="rounded-md bg-ios-red px-2 py-0.5 text-[13px] tabular-nums"
+          >
             {arabicDigits(`${pad2(Math.floor(elapsed / 60))}:${pad2(elapsed % 60)}`)}
           </span>
         ) : (
-          <Tap onClick={() => void startLive()} className="rounded-full bg-icon-paper/15 px-3 py-1 text-[11px]">
+          <Tap
+            onClick={() => void startLive()}
+            className="rounded-full bg-icon-paper/15 px-3 py-1 text-[11px]"
+          >
             {live ? "رجوع للمحاكاة" : "استخدم كاميرا جهازك"}
           </Tap>
         )}
@@ -247,11 +283,28 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden bg-hardware">
         {live ? (
-          <video ref={video} muted playsInline data-testid="camera-live" className="h-full w-full object-cover" style={{ transform: `scale(${zoom}) ${front ? "scaleX(-1)" : ""}` }} />
+          <video
+            ref={video}
+            muted
+            playsInline
+            data-testid="camera-live"
+            className="h-full w-full object-cover"
+            style={{ transform: `scale(${zoom}) ${front ? "scaleX(-1)" : ""}` }}
+          />
         ) : (
-          <canvas ref={canvas} width={W} height={H} data-testid="camera-viewfinder" className="h-full w-full object-cover" />
+          <canvas
+            ref={canvas}
+            width={W}
+            height={H}
+            data-testid="camera-viewfinder"
+            className="h-full w-full object-cover"
+          />
         )}
-        {!live && <span className="absolute top-2 right-2 rounded bg-hardware/50 px-1.5 py-0.5 text-[10px]">محاكاة</span>}
+        {!live && (
+          <span className="absolute top-2 right-2 rounded bg-hardware/50 px-1.5 py-0.5 text-[10px]">
+            محاكاة
+          </span>
+        )}
         <p
           data-testid="camera-privacy-notice"
           className="pointer-events-none absolute inset-x-0 bottom-[52px] mx-auto w-fit max-w-[92%] whitespace-nowrap rounded-full bg-hardware/55 px-3 py-1 text-center text-[11px] leading-4 text-icon-paper/85 backdrop-blur-sm"
@@ -261,7 +314,13 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
         {flashing && <div className="absolute inset-0 bg-icon-paper" />}
         <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2" dir="ltr">
           {[0.5, 1, 2, 3].map((z) => (
-            <Tap key={z} aria-label={`تكبير ${z}`} aria-pressed={zoom === z} onClick={() => setZoom(z)} className={`h-8 min-w-8 rounded-full bg-hardware/55 px-1.5 text-[11px] font-semibold ${zoom === z ? "text-ios-amber" : ""}`}>
+            <Tap
+              key={z}
+              aria-label={`تكبير ${z}`}
+              aria-pressed={zoom === z}
+              onClick={() => setZoom(z)}
+              className={`h-8 min-w-8 rounded-full bg-hardware/55 px-1.5 text-[11px] font-semibold ${zoom === z ? "text-ios-amber" : ""}`}
+            >
               {z === 0.5 ? ".5" : z}
               {zoom === z ? "×" : ""}
             </Tap>
@@ -270,7 +329,12 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
       </div>
       <div className="flex shrink-0 justify-center gap-5 py-3 text-[13px] font-semibold tracking-wide">
         {MODES.map((m) => (
-          <Tap key={m} aria-pressed={mode === m} onClick={() => recording === null && setMode(m)} className={mode === m ? "text-ios-amber" : "text-icon-paper/70"}>
+          <Tap
+            key={m}
+            aria-pressed={mode === m}
+            onClick={() => recording === null && setMode(m)}
+            className={mode === m ? "text-ios-amber" : "text-icon-paper/70"}
+          >
             {m}
           </Tap>
         ))}
@@ -284,11 +348,26 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
         >
           {last && <img src={last.url} alt="" className="h-full w-full object-cover" />}
         </Tap>
-        <Tap data-testid="camera-shutter" aria-label={mode === "فيديو" ? (recording ? "إيقاف التسجيل" : "بدء التسجيل") : "التقاط"} onClick={shutter} className="h-[74px] w-[74px] rounded-full border-4 border-icon-paper p-1">
-          <span className={`block transition-all ${mode === "فيديو" ? (recording ? "h-7 w-7 rounded-md bg-ios-red" : "h-full w-full rounded-full bg-ios-red") : "h-full w-full rounded-full bg-icon-paper active:scale-90"}`} />
+        <Tap
+          data-testid="camera-shutter"
+          aria-label={mode === "فيديو" ? (recording ? "إيقاف التسجيل" : "بدء التسجيل") : "التقاط"}
+          onClick={shutter}
+          className="h-[74px] w-[74px] rounded-full border-4 border-icon-paper p-1"
+        >
+          <span
+            className={`block transition-all ${mode === "فيديو" ? (recording ? "h-7 w-7 rounded-md bg-ios-red" : "h-full w-full rounded-full bg-ios-red") : "h-full w-full rounded-full bg-icon-paper active:scale-90"}`}
+          />
         </Tap>
-        <Tap aria-label="قلب الكاميرا" onClick={() => setFront((f) => !f)} className="h-12 w-12 rounded-full bg-icon-paper/15">
-          {mode === "فيديو" && recording ? <Video className="h-5 w-5" /> : <RefreshCw className="h-5 w-5" />}
+        <Tap
+          aria-label="قلب الكاميرا"
+          onClick={() => setFront((f) => !f)}
+          className="h-12 w-12 rounded-full bg-icon-paper/15"
+        >
+          {mode === "فيديو" && recording ? (
+            <Video className="h-5 w-5" />
+          ) : (
+            <RefreshCw className="h-5 w-5" />
+          )}
         </Tap>
       </div>
       {toast}

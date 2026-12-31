@@ -85,7 +85,12 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
             >
               <Trash2 className="h-5 w-5" />
             </Button>
-            <Button variant="ios" size="unstyled" onClick={close} className="text-[16px] font-semibold">
+            <Button
+              variant="ios"
+              size="unstyled"
+              onClick={close}
+              className="text-[16px] font-semibold"
+            >
               تم
             </Button>
           </div>
@@ -126,7 +131,12 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
             <ChevronRight className="h-5 w-5" />
             الملاحظات
           </Button>
-          <Button variant="ios" size="unstyled" onClick={closeNote} className="text-[16px] font-semibold">
+          <Button
+            variant="ios"
+            size="unstyled"
+            onClick={closeNote}
+            className="text-[16px] font-semibold"
+          >
             تم
           </Button>
         </header>
@@ -216,7 +226,10 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
   }
   const matches = (note: ParsedNoteItem) =>
     !query || note.body.includes(query) || note.title.includes(query);
-  const visible = folder === "trash" ? [] : notes.filter((note) => matches(note) && (folder !== "sarab" || inSarab(note)));
+  const visible =
+    folder === "trash"
+      ? []
+      : notes.filter((note) => matches(note) && (folder !== "sarab" || inSarab(note)));
   const ownVisible = (folder === "trash" ? mine.trash : mine.notes).filter(
     (note) => matches(note) && (folder !== "sarab" || inSarab(note)),
   );
@@ -271,7 +284,9 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
           <ChevronRight className="h-5 w-5" />
           المجلدات
         </Button>
-        <h1 className="mt-3 text-[30px] font-bold">{FOLDERS.find((f) => f.id === folder)?.label}</h1>
+        <h1 className="mt-3 text-[30px] font-bold">
+          {FOLDERS.find((f) => f.id === folder)?.label}
+        </h1>
         <div className="mt-3 flex items-center gap-2 rounded-lg bg-notes-surface px-3 py-2">
           <Search className="h-4 w-4 text-notes-muted" />
           <input
@@ -296,7 +311,9 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
         )}
         {ownVisible.length > 0 && (
           <section data-testid="notes-own-section">
-            {folder !== "trash" && <h2 className="mb-2 text-[20px] font-bold">على هذا الـ iPhone</h2>}
+            {folder !== "trash" && (
+              <h2 className="mb-2 text-[20px] font-bold">على هذا الـ iPhone</h2>
+            )}
             <div className="overflow-hidden rounded-[12px] bg-notes-surface">
               {ownVisible.map((note) => (
                 <Button
@@ -320,7 +337,9 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
                     {note.body.split("\n")[0] || "ملاحظة جديدة"}
                   </span>
                   <span dir="auto" className="mt-1 block truncate text-[13px] text-notes-muted">
-                    {folder === "trash" ? "اضغط للاسترجاع" : note.body.split("\n")[1] || "لا يوجد نص إضافي"}
+                    {folder === "trash"
+                      ? "اضغط للاسترجاع"
+                      : note.body.split("\n")[1] || "لا يوجد نص إضافي"}
                   </span>
                 </Button>
               ))}

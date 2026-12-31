@@ -23,7 +23,8 @@ export function compute(a: number, b: number, op: Op): number {
 function format(n: number): string {
   if (!Number.isFinite(n)) return "خطأ";
   const rounded = Number.parseFloat(n.toPrecision(12));
-  if (Math.abs(rounded) >= 1e12 || (Math.abs(rounded) < 1e-9 && rounded !== 0)) return rounded.toExponential(5);
+  if (Math.abs(rounded) >= 1e12 || (Math.abs(rounded) < 1e-9 && rounded !== 0))
+    return rounded.toExponential(5);
   return String(rounded);
 }
 
@@ -31,7 +32,8 @@ function format(n: number): string {
 export function press(state: CalcState, key: string): CalcState {
   const value = Number.parseFloat(state.display);
   if (/^\d$/.test(key)) {
-    if (state.fresh || state.pct || state.display === "0") return { ...state, display: key, fresh: false, pct: false };
+    if (state.fresh || state.pct || state.display === "0")
+      return { ...state, display: key, fresh: false, pct: false };
     if (state.display.replace(/[-.]/g, "").length >= 9) return state;
     return { ...state, display: state.display + key };
   }
@@ -44,16 +46,43 @@ export function press(state: CalcState, key: string): CalcState {
     case "C":
       return { ...state, display: "0", fresh: true };
     case "±":
-      return { ...state, display: state.display.startsWith("-") ? state.display.slice(1) : state.display === "0" ? "0" : `-${state.display}` };
+      return {
+        ...state,
+        display: state.display.startsWith("-")
+          ? state.display.slice(1)
+          : state.display === "0"
+            ? "0"
+            : `-${state.display}`,
+      };
     case "%":
-      return { ...state, display: format(state.stored !== null && (state.op === "+" || state.op === "−") ? (state.stored * value) / 100 : value / 100), fresh: false, pct: true };
+      return {
+        ...state,
+        display: format(
+          state.stored !== null && (state.op === "+" || state.op === "−")
+            ? (state.stored * value) / 100
+            : value / 100,
+        ),
+        fresh: false,
+        pct: true,
+      };
     case "=": {
       if (state.op && state.stored !== null) {
         const b = state.fresh ? state.stored : value;
         const result = compute(state.stored, b, state.op);
-        return { display: format(result), stored: null, op: null, fresh: true, lastOp: { op: state.op, value: b } };
+        return {
+          display: format(result),
+          stored: null,
+          op: null,
+          fresh: true,
+          lastOp: { op: state.op, value: b },
+        };
       }
-      if (state.lastOp) return { ...state, display: format(compute(value, state.lastOp.value, state.lastOp.op)), fresh: true };
+      if (state.lastOp)
+        return {
+          ...state,
+          display: format(compute(value, state.lastOp.value, state.lastOp.op)),
+          fresh: true,
+        };
       return { ...state, fresh: true };
     }
     case "+":
@@ -75,18 +104,55 @@ export function CalculatorApp(_: SystemAppProps) {
   const [state, setState] = useState(INITIAL);
   const hit = (key: string) => setState((s) => press(s, key));
   const clearKey = state.display !== "0" && !state.fresh ? "C" : "AC";
-  const shown = state.display === "خطأ" || state.display === "NaN" ? "خطأ" : arabicDigits(
-    state.display.replace(/^(-?)(\d+)/, (_, sign: string, int: string) => sign + Number(int).toLocaleString("en-US")).replace(/,/g, "٬").replace(".", "٫"),
-  );
+  const shown =
+    state.display === "خطأ" || state.display === "NaN"
+      ? "خطأ"
+      : arabicDigits(
+          state.display
+            .replace(
+              /^(-?)(\d+)/,
+              (_, sign: string, int: string) => sign + Number(int).toLocaleString("en-US"),
+            )
+            .replace(/,/g, "٬")
+            .replace(".", "٫"),
+        );
   const rows: { key: string; label?: string; tone: "fn" | "op" | "num"; wide?: boolean }[][] = [
-    [{ key: clearKey, tone: "fn" }, { key: "±", label: "⁺∕₋", tone: "fn" }, { key: "%", tone: "fn" }, { key: "÷", tone: "op" }],
-    [{ key: "7", tone: "num" }, { key: "8", tone: "num" }, { key: "9", tone: "num" }, { key: "×", tone: "op" }],
-    [{ key: "4", tone: "num" }, { key: "5", tone: "num" }, { key: "6", tone: "num" }, { key: "−", tone: "op" }],
-    [{ key: "1", tone: "num" }, { key: "2", tone: "num" }, { key: "3", tone: "num" }, { key: "+", tone: "op" }],
-    [{ key: "0", tone: "num", wide: true }, { key: ".", label: "٫", tone: "num" }, { key: "=", tone: "op" }],
+    [
+      { key: clearKey, tone: "fn" },
+      { key: "±", label: "⁺∕₋", tone: "fn" },
+      { key: "%", tone: "fn" },
+      { key: "÷", tone: "op" },
+    ],
+    [
+      { key: "7", tone: "num" },
+      { key: "8", tone: "num" },
+      { key: "9", tone: "num" },
+      { key: "×", tone: "op" },
+    ],
+    [
+      { key: "4", tone: "num" },
+      { key: "5", tone: "num" },
+      { key: "6", tone: "num" },
+      { key: "−", tone: "op" },
+    ],
+    [
+      { key: "1", tone: "num" },
+      { key: "2", tone: "num" },
+      { key: "3", tone: "num" },
+      { key: "+", tone: "op" },
+    ],
+    [
+      { key: "0", tone: "num", wide: true },
+      { key: ".", label: "٫", tone: "num" },
+      { key: "=", tone: "op" },
+    ],
   ];
   return (
-    <div dir="ltr" data-testid="calculator-app" className="phone-safe-screen flex h-full w-full flex-col justify-end bg-hardware px-4 pb-4 text-icon-paper">
+    <div
+      dir="ltr"
+      data-testid="calculator-app"
+      className="phone-safe-screen flex h-full w-full flex-col justify-end bg-hardware px-4 pb-4 text-icon-paper"
+    >
       <output
         data-testid="calc-display"
         aria-live="polite"

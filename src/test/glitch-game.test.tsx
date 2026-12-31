@@ -44,12 +44,17 @@ describe("Glitch in the Phone playthrough", () => {
     vi.useFakeTimers();
     render(<GlitchApp />);
     fireEvent.click(screen.getByTestId("glitch-start"));
-    expect(screen.getByTestId("glitch-progress")).toHaveAttribute("aria-label", "التقدم: ٠ من ٤ مكتملة");
+    expect(screen.getByTestId("glitch-progress")).toHaveAttribute(
+      "aria-label",
+      "التقدم: ٠ من ٤ مكتملة",
+    );
 
     // Stage 1: open the signal, tune to it, catch it.
     fireEvent.click(screen.getByTestId("glitch-signal-notice"));
     expect(screen.getByTestId("glitch-catch")).toBeDisabled();
-    fireEvent.change(screen.getByTestId("glitch-tuner"), { target: { value: String(SIGNAL_TARGET) } });
+    fireEvent.change(screen.getByTestId("glitch-tuner"), {
+      target: { value: String(SIGNAL_TARGET) },
+    });
     fireEvent.click(screen.getByTestId("glitch-catch"));
     expect(screen.getByTestId("glitch-transmission").textContent).toContain("BEYOND");
     fireEvent.click(screen.getByTestId("glitch-next"));
@@ -57,17 +62,21 @@ describe("Glitch in the Phone playthrough", () => {
     // Stage 2: a wrong key gives feedback, key 3 decodes.
     fireEvent.click(screen.getByTestId("glitch-decode"));
     expect(screen.getByTestId("glitch-feedback").textContent).toContain("جرّب مفتاح ثاني");
-    for (let i = 0; i < 3; i += 1) fireEvent.click(screen.getByRole("button", { name: "زد المفتاح" }));
+    for (let i = 0; i < 3; i += 1)
+      fireEvent.click(screen.getByRole("button", { name: "زد المفتاح" }));
     fireEvent.click(screen.getByTestId("glitch-decode"));
     expect(screen.getByTestId("glitch-decoded").textContent).toBe("THE PROMPT");
     fireEvent.click(screen.getByTestId("glitch-next"));
 
     // Stage 3: wrong order first, then the phrase, then the lock.
-    for (const w of ["THE", "BEYOND", "PROMPT"]) fireEvent.click(screen.getByTestId(`glitch-tile-${w}`));
+    for (const w of ["THE", "BEYOND", "PROMPT"])
+      fireEvent.click(screen.getByTestId(`glitch-tile-${w}`));
     fireEvent.click(screen.getByTestId("glitch-check-phrase"));
     expect(screen.getByTestId("glitch-feedback").textContent).toContain("الجزء الأول");
-    for (const label of ["أزل THE", "أزل PROMPT", "أزل BEYOND"]) fireEvent.click(screen.getByRole("button", { name: label }));
-    for (const w of ["BEYOND", "THE", "PROMPT"]) fireEvent.click(screen.getByTestId(`glitch-tile-${w}`));
+    for (const label of ["أزل THE", "أزل PROMPT", "أزل BEYOND"])
+      fireEvent.click(screen.getByRole("button", { name: label }));
+    for (const w of ["BEYOND", "THE", "PROMPT"])
+      fireEvent.click(screen.getByTestId(`glitch-tile-${w}`));
     fireEvent.click(screen.getByTestId("glitch-check-phrase"));
     for (const d of "123") fireEvent.click(screen.getByRole("button", { name: d }));
     fireEvent.click(screen.getByTestId("glitch-unlock"));

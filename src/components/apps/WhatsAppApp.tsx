@@ -127,7 +127,9 @@ const TABS = [
 ] as const;
 function listTime(chat: ParsedWhatsAppChat) {
   const day = chat.days[chat.days.length - 1];
-  return day?.label && day.label !== "اليوم" ? arabicDigits(day.label) : formatMessageTime(chat.lastTime);
+  return day?.label && day.label !== "اليوم"
+    ? arabicDigits(day.label)
+    : formatMessageTime(chat.lastTime);
 }
 
 export function WhatsAppApp({
@@ -288,7 +290,9 @@ export function WhatsAppApp({
             className="h-9 shrink-0 gap-0 text-[17px] text-foreground"
           >
             <ChevronRight className="h-7 w-7" />
-            {backCount > 0 && <span data-testid="whatsapp-back-count">{arabicDigits(backCount)}</span>}
+            {backCount > 0 && (
+              <span data-testid="whatsapp-back-count">{arabicDigits(backCount)}</span>
+            )}
           </Button>
           <Button
             variant="ios"
@@ -314,10 +318,21 @@ export function WhatsAppApp({
             </div>
           </Button>
           <div className="flex shrink-0 items-center gap-5 px-1 text-foreground">
-            <Button variant="ios" size="unstyled" aria-label="مكالمة فيديو" onClick={() => setCalling(activeChat.name)}>
+            <Button
+              variant="ios"
+              size="unstyled"
+              aria-label="مكالمة فيديو"
+              onClick={() => setCalling(activeChat.name)}
+            >
               <Video className="h-5 w-5" />
             </Button>
-            <Button variant="ios" size="unstyled" aria-label="مكالمة صوتية" data-testid="whatsapp-voice-call" onClick={() => setCalling(activeChat.name)}>
+            <Button
+              variant="ios"
+              size="unstyled"
+              aria-label="مكالمة صوتية"
+              data-testid="whatsapp-voice-call"
+              onClick={() => setCalling(activeChat.name)}
+            >
               <Phone className="h-5 w-5" />
             </Button>
           </div>
@@ -397,10 +412,7 @@ export function WhatsAppApp({
                           data-testid="whatsapp-unread-divider"
                           className="-mx-2.5 my-2.5 flex justify-center bg-foreground/6 py-1.5"
                         >
-                          <span
-                            dir="auto"
-                            className="text-[13px] text-whatsapp-soft-text"
-                          >
+                          <span dir="auto" className="text-[13px] text-whatsapp-soft-text">
                             {`${arabicDigits(visitUnread)} ${visitUnread === 1 || visitUnread > 10 ? "رسالة" : "رسائل"} غير مقروءة`}
                           </span>
                         </div>
@@ -526,7 +538,15 @@ export function WhatsAppApp({
           )}
         </div>
         <h1 className="px-4 pt-1.5 pb-3 text-[34px] font-bold leading-[1.15]">
-          {settings ? "الإعدادات" : calls ? "المكالمات" : updates ? "التحديثات" : communities ? "المجتمعات" : "الدردشات"}
+          {settings
+            ? "الإعدادات"
+            : calls
+              ? "المكالمات"
+              : updates
+                ? "التحديثات"
+                : communities
+                  ? "المجتمعات"
+                  : "الدردشات"}
         </h1>
         {chatList && (
           <>
@@ -593,56 +613,64 @@ export function WhatsAppApp({
           </div>
         ) : calls ? (
           <>
-          {session.callEvent &&
-          INCOMING_CALL && (
-            <Button
-              variant="ios"
-              size="unstyled"
-              onClick={() => {
-                if (INCOMING_CALL) setActiveChatId(INCOMING_CALL.chat);
-              }}
-              className="flex w-full justify-start gap-3 px-4 py-3 text-right"
-            >
-              <Avatar large />
-              <div className="min-w-0 flex-1">
-                <p dir="auto" className="font-semibold text-ios-red">
-                  {INCOMING_CALL.from}
-                </p>
-                <div className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
-                  <PhoneMissed className="h-3.5 w-3.5" />
-                  <span>فائتة</span>
-                </div>
-              </div>
-              <time dir="auto" className="text-[12px] text-muted-foreground">
-                {formatMessageTime(session.callEvent.callTime)}
-              </time>
-            </Button>
-          )}
-          {[
-            { chat: "muath", name: "معاذ", kind: "صادرة", when: "أمس" },
-            { chat: "sarab-all", name: "سرب · كل الدفعات 🐝", kind: "مكالمة جماعية", when: "2 ديسمبر" },
-          ]
-            .filter((row) => chats.some((chat) => chat.id === row.chat))
-            .map((row) => (
+            {session.callEvent && INCOMING_CALL && (
               <Button
-                key={row.chat}
                 variant="ios"
                 size="unstyled"
-                data-testid={`whatsapp-call-row-${row.chat}`}
-                onClick={() => setActiveChatId(row.chat)}
+                onClick={() => {
+                  if (INCOMING_CALL) setActiveChatId(INCOMING_CALL.chat);
+                }}
                 className="flex w-full justify-start gap-3 px-4 py-3 text-right"
               >
-                <Avatar group={row.chat === "sarab-all"} large />
+                <Avatar large />
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate font-semibold">{row.name}</p>
+                  <p dir="auto" className="font-semibold text-ios-red">
+                    {INCOMING_CALL.from}
+                  </p>
                   <div className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
-                    <Phone className="h-3.5 w-3.5" />
-                    <span>{row.kind}</span>
+                    <PhoneMissed className="h-3.5 w-3.5" />
+                    <span>فائتة</span>
                   </div>
                 </div>
-                <time dir="auto" className="text-[12px] text-muted-foreground">{arabicDigits(row.when)}</time>
+                <time dir="auto" className="text-[12px] text-muted-foreground">
+                  {formatMessageTime(session.callEvent.callTime)}
+                </time>
               </Button>
-            ))}
+            )}
+            {[
+              { chat: "muath", name: "معاذ", kind: "صادرة", when: "أمس" },
+              {
+                chat: "sarab-all",
+                name: "سرب · كل الدفعات 🐝",
+                kind: "مكالمة جماعية",
+                when: "2 ديسمبر",
+              },
+            ]
+              .filter((row) => chats.some((chat) => chat.id === row.chat))
+              .map((row) => (
+                <Button
+                  key={row.chat}
+                  variant="ios"
+                  size="unstyled"
+                  data-testid={`whatsapp-call-row-${row.chat}`}
+                  onClick={() => setActiveChatId(row.chat)}
+                  className="flex w-full justify-start gap-3 px-4 py-3 text-right"
+                >
+                  <Avatar group={row.chat === "sarab-all"} large />
+                  <div className="min-w-0 flex-1">
+                    <p dir="auto" className="truncate font-semibold">
+                      {row.name}
+                    </p>
+                    <div className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>{row.kind}</span>
+                    </div>
+                  </div>
+                  <time dir="auto" className="text-[12px] text-muted-foreground">
+                    {arabicDigits(row.when)}
+                  </time>
+                </Button>
+              ))}
           </>
         ) : (
           filtered.map((chat) => {

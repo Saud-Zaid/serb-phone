@@ -73,7 +73,12 @@ describe("System-shell notification and unread rules", () => {
 
 describe("Side buttons", () => {
   it("power turns the screen off and on, and volume buttons step the media volume", async () => {
-    const { render: r, screen: s, fireEvent: f, cleanup: c } = await import("@testing-library/react");
+    const {
+      render: r,
+      screen: s,
+      fireEvent: f,
+      cleanup: c,
+    } = await import("@testing-library/react");
     const { SerbPhoneExperience } = await import("@/components/iphone/PhoneExperience");
     const { player } = await import("@/components/apps/system/MusicApp");
     r(<SerbPhoneExperience />);

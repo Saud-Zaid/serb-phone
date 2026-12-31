@@ -207,7 +207,10 @@ export function LockScreen({
               />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
-                  <span dir="ltr" className="text-[12.5px] font-semibold tracking-wide text-foreground/60">
+                  <span
+                    dir="ltr"
+                    className="text-[12.5px] font-semibold tracking-wide text-foreground/60"
+                  >
                     SARAB
                   </span>
                   <span className="shrink-0 text-[10.5px] text-foreground/55">الآن</span>
@@ -215,7 +218,10 @@ export function LockScreen({
                 <span dir="auto" className="mt-0.5 block text-[14.5px] font-semibold">
                   فيه شيء يستحق الاكتشاف 👀
                 </span>
-                <span dir="auto" className="mt-0.5 block text-[13px] leading-[1.45] text-foreground/85">
+                <span
+                  dir="auto"
+                  className="mt-0.5 block text-[13px] leading-[1.45] text-foreground/85"
+                >
                   مو كل شيء يبدأ بإجابة... أحيانًا يبدأ بسؤال واحد.
                 </span>
               </span>

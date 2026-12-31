@@ -78,7 +78,9 @@ describe("Discord app", () => {
     // Invite button appears right after the line that points down (👇)
     const secondMsg = messageEls[1];
     if (!secondMsg) throw new Error("Expected 2 unlocked messages");
-    expect(secondMsg.compareDocumentPosition(copyBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      secondMsg.compareDocumentPosition(copyBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.queryByText(/فكرة الجوال/)).not.toBeInTheDocument();
 
     // Discord-style invite card: server name and a Join link to the exact invite URL, no invented counts
@@ -160,7 +162,10 @@ describe("Discord app", () => {
     }
 
     fireEvent.click(screen.getByTestId("discord-server-holberton"));
-    expect(onSelectRoute).toHaveBeenCalledWith({ server: "holberton", channel: "infos-announcements" });
+    expect(onSelectRoute).toHaveBeenCalledWith({
+      server: "holberton",
+      channel: "infos-announcements",
+    });
 
     view.rerender(
       <DiscordApp serverId="holberton" channelId="announcements" onSelectRoute={onSelectRoute} />,

@@ -77,7 +77,8 @@ export function parseDiscordData(raw: unknown): ParsedDiscordData {
       const chId = readString(c["id"]);
       if (!chId) continue;
       const unlocked = isRecord(c["unlocked"]) ? c["unlocked"] : null;
-      const rawMessages = unlocked && Array.isArray(unlocked["messages"]) ? unlocked["messages"] : [];
+      const rawMessages =
+        unlocked && Array.isArray(unlocked["messages"]) ? unlocked["messages"] : [];
       const unlockedMessages: string[] = [];
       for (const m of rawMessages) {
         const msgText = readText(m);
@@ -98,9 +99,7 @@ export function parseDiscordData(raw: unknown): ParsedDiscordData {
         topicText: readText(c["topic"]),
         pinnedText: readText(c["pinned"]),
         lockGated:
-          typeof c["lockedUntil"] === "string" ||
-          isRecord(c["lockedText"]) ||
-          unlocked !== null,
+          typeof c["lockedUntil"] === "string" || isRecord(c["lockedText"]) || unlocked !== null,
         lockedText: readText(c["lockedText"]),
         unlockedMessages,
         copyInvite,
@@ -117,7 +116,8 @@ export function parseDiscordData(raw: unknown): ParsedDiscordData {
     }
 
     const categories = Array.isArray(s["categories"])
-      ? s["categories"].filter((value): value is string => typeof value === "string") : [];
+      ? s["categories"].filter((value): value is string => typeof value === "string")
+      : [];
     servers.push({ id, name, inviteDisabled, channels, categories });
   }
 
