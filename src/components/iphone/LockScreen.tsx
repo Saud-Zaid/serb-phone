@@ -46,7 +46,8 @@ export function LockScreen({
   useEffect(() => {
     const timer = setTimeout(() => {
       setSarabArrived(true);
-      haptic(12);
+      // The browser blocks and logs a vibration asked for before the first touch or key.
+      if (navigator.userActivation?.hasBeenActive !== false) haptic(12);
     }, 2600);
     return () => clearTimeout(timer);
   }, []);
