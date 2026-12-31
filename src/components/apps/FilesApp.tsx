@@ -76,7 +76,15 @@ export function FilesApp({
   const [feedback, setFeedback] = useState("");
   const [shake, setShake] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const revealPending = useRef(false);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      // Left during the success message: the code was accepted, so the file stays open.
+      if (revealPending.current && file) markFileOpened(file);
+    },
+    [file],
+  );
   const reveal = () => {
     if (!file) return;
     markFileOpened(file);
@@ -109,6 +117,7 @@ export function FilesApp({
     } else {
       setFeedback(result === "correct" ? file.correct : file.openOnAttempt2);
       setScreen("feedback");
+      revealPending.current = true;
       timer.current = setTimeout(reveal, 1100);
     }
   };
