@@ -95,9 +95,11 @@ export function stopRingtone() {
     master.gain.cancelScheduledValues(now);
     master.gain.setValueAtTime(master.gain.value, now);
     master.gain.linearRampToValueAtTime(0, now + 0.08);
-    const restore = master;
-    setTimeout(() => {
-      restore.gain.value = 0.35;
-    }, 200);
+    // Notes already scheduled must not return: drop this output and start a fresh one.
+    const old = master;
+    setTimeout(() => old.disconnect(), 200);
+    master = ctx.createGain();
+    master.gain.value = 0.35;
+    master.connect(ctx.destination);
   }
 }
