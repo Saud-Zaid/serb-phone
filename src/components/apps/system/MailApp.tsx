@@ -17,8 +17,11 @@ import {
   type SystemAppProps,
 } from "./kit";
 
+/** `origin` is the box a trashed mail came from. */
+type StoredMail = MailItem & { origin?: MailBox | undefined };
+
 /** Mail state survives closing the app: read/flag/move changes and sent drafts. */
-export const mailStore = createPhoneStore<{ items: MailItem[] }>({ items: MAIL }, "serb.mail");
+export const mailStore = createPhoneStore<{ items: StoredMail[] }>({ items: MAIL }, "serb.mail");
 const BOXES: { id: MailBox | "flagged"; label: string; icon: typeof Inbox }[] = [
   { id: "inbox", label: "الوارد", icon: Inbox },
   { id: "flagged", label: "مع علامة", icon: Flag },
@@ -37,7 +40,7 @@ export function MailApp({ focus, onOpenApp }: SystemAppProps) {
     null,
   );
   const [toast, showToast] = useToast();
-  const update = (id: string, patch: Partial<MailItem>) =>
+  const update = (id: string, patch: Partial<StoredMail>) =>
     mailStore.set((s) => ({ items: s.items.map((m) => (m.id === id ? { ...m, ...patch } : m)) }));
   const list = useMemo(() => {
     const q = query.trim();
@@ -179,9 +182,15 @@ export function MailApp({ focus, onOpenApp }: SystemAppProps) {
           <Tap
             aria-label={open.box === "trash" ? "استرجاع" : "حذف"}
             onClick={() => {
-              update(open.id, { box: open.box === "trash" ? "inbox" : "trash" });
               setOpenId(null);
-              showToast(open.box === "trash" ? "تم الاسترجاع للوارد" : "نُقلت للمهملات");
+              if (open.box !== "trash") {
+                update(open.id, { box: "trash", origin: open.box });
+                showToast("نُقلت للمهملات");
+                return;
+              }
+              const target = open.origin ?? "inbox";
+              update(open.id, { box: target });
+              if (target === "inbox") showToast("تم الاسترجاع للوارد");
             }}
           >
             {open.box === "trash" ? (
