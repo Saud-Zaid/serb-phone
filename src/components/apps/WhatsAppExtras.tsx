@@ -36,8 +36,13 @@ export function withSentMessages(
 ): ParsedWhatsAppChat {
   const extra = sent[chat.id];
   if (!extra?.length) return chat;
-  const day: WhatsAppDay = { label: "اليوم", messages: extra };
-  return { ...chat, days: [...chat.days, day] };
+  const last = chat.days[chat.days.length - 1];
+  if (last?.label !== "اليوم") {
+    const day: WhatsAppDay = { label: "اليوم", messages: extra };
+    return { ...chat, days: [...chat.days, day] };
+  }
+  const today: WhatsAppDay = { ...last, messages: [...last.messages, ...extra] };
+  return { ...chat, days: [...chat.days.slice(0, -1), today] };
 }
 
 export function sendWhatsAppMessage(chatId: string, from: string, text: string) {

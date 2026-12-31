@@ -161,6 +161,7 @@ export function WhatsAppApp({
   const unreadDivider = useRef<HTMLDivElement>(null);
   const preparedVisit = useRef<string | null>(null);
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null;
+  const sentIds = new Set((activeChatId ? (sent[activeChatId] ?? []) : []).map((m) => m.id));
 
   useEffect(() => {
     if (initialChatId) {
@@ -202,7 +203,9 @@ export function WhatsAppApp({
         const viewport = canvas.current;
         viewport.style.setProperty("--wa-unread-space", "0px");
         const messages = activeChat.days.flatMap((day) => day.messages);
-        const firstUnread = messages.filter((message) => !message.system).at(-visitUnread);
+        const firstUnread = messages
+          .filter((message) => !message.system && !sentIds.has(message.id))
+          .at(-visitUnread);
         const previous =
           messages[messages.findIndex((message) => message.id === firstUnread?.id) - 1];
         const topOffset = previous?.system ? 84 : 44;
@@ -257,7 +260,9 @@ export function WhatsAppApp({
         </div>
       );
     const messages = activeChat.days.flatMap((day) => day.messages);
-    const actualMessages = messages.filter((message) => !message.system);
+    const actualMessages = messages.filter(
+      (message) => !message.system && !sentIds.has(message.id),
+    );
     const firstUnreadId =
       visitUnread > 0
         ? actualMessages[Math.max(0, actualMessages.length - visitUnread)]?.id
