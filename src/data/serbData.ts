@@ -1,7 +1,7 @@
 import rawData from "./lost-phone-data.json";
-import faisalPatentAsset from "@/assets/faisal-patent-post.webp.asset.json";
-import faisalPrizeAsset from "@/assets/faisal-tuwaiqthon-prize.webp.asset.json";
-import saudLatencyAsset from "@/assets/saud-latency-talk.webp.asset.json";
+import faisalPatent from "@/assets/photos/faisal-patent-post.webp";
+import faisalPrize from "@/assets/photos/faisal-tuwaiqthon-prize.webp";
+import saudLatency from "@/assets/photos/saud-latency-talk.webp";
 import eveningMeeting1 from "@/assets/photos/evening-first-meeting-1.webp";
 import eveningMeeting2 from "@/assets/photos/evening-first-meeting-2.webp";
 import worldFoodDay from "@/assets/photos/world-food-day.webp";
@@ -31,8 +31,8 @@ import type {
 
 export const PHOTO_ASSET_MAP: Record<string, readonly string[]> = {
   PHOTO_1: [eveningMeeting1, eveningMeeting2],
-  PHOTO_2: [faisalPrizeAsset.url, faisalPatentAsset.url],
-  PHOTO_3: [saudLatencyAsset.url],
+  PHOTO_2: [faisalPrize, faisalPatent],
+  PHOTO_3: [saudLatency],
   PHOTO_4: [stratumGraph],
   PHOTO_5: [worldFoodDay],
   PHOTO_6: [muathSession],
