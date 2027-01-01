@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 
-export const Route = createFileRoute("/discord/$server/$channel")({
+export const Route = createFileRoute("/_phone/discord/$server/$channel")({
   head: ({ params }) => ({
     meta: [
       { title: `Serb Discord | ${params.server} / ${params.channel}` },
@@ -15,9 +14,4 @@ export const Route = createFileRoute("/discord/$server/$channel")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: DiscordDestination,
 });
-function DiscordDestination() {
-  const params = Route.useParams();
-  return <SerbPhoneExperience discordDestination={params} />;
-}

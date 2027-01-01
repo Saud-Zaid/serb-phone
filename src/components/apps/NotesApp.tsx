@@ -38,6 +38,13 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
   const [query, setQuery] = useState("");
   const [folder, setFolder] = useState<FolderId | null>("all");
   const mine = userNotes.use();
+  // Home, lock and the switcher unmount the app without «تم», so empty notes are dropped here.
+  useEffect(() => {
+    const dropEmpty = () =>
+      userNotes.set((st) => ({ ...st, notes: st.notes.filter((n) => n.body.trim()) }));
+    dropEmpty();
+    return dropEmpty;
+  }, []);
   const openNoteByTitle = useCallback(
     (title: string) => {
       const id = findNoteIdByTitle(notes, title);

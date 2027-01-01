@@ -169,24 +169,28 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [recording]);
+  /** Bumped on every stop, so a camera that answers late is closed, not shown. */
+  const request = useRef(0);
   const stopStream = useCallback(() => {
+    request.current += 1;
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
   }, []);
   useEffect(() => stopStream, [stopStream]);
 
-  const startLive = async () => {
-    if (live) {
-      stopStream();
-      setLive(false);
-      return;
-    }
+  const openCamera = async (useFront: boolean) => {
+    stopStream();
+    const id = request.current;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
       const media = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: front ? "user" : "environment" },
+        video: { facingMode: useFront ? "user" : "environment" },
         audio: false,
       });
+      if (id !== request.current) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
       stream.current = media;
       setLive(true);
       requestAnimationFrame(() => {
@@ -196,8 +200,25 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
         }
       });
     } catch {
+      if (id !== request.current) return;
+      setLive(false);
       showToast("ما قدرنا نوصل لكاميرا جهازك — نكمل بالمحاكاة");
     }
+  };
+
+  const startLive = async () => {
+    if (live) {
+      stopStream();
+      setLive(false);
+      return;
+    }
+    await openCamera(front);
+  };
+
+  const flip = () => {
+    setFront(!front);
+    // The simulated scene follows "front" by itself; a device stream has to be asked for again.
+    if (live) void openCamera(!front);
   };
 
   const snapshot = (): string | null => {
@@ -360,7 +381,7 @@ export function CameraApp({ onOpenApp }: SystemAppProps) {
         </Tap>
         <Tap
           aria-label="قلب الكاميرا"
-          onClick={() => setFront((f) => !f)}
+          onClick={flip}
           className="h-12 w-12 rounded-full bg-icon-paper/15"
         >
           {mode === "فيديو" && recording ? (

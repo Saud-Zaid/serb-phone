@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowDownToLine,
   Gamepad2,
@@ -34,6 +34,26 @@ export const storeState = createPhoneStore<{ installed: string[]; updated: strin
   "serb.store",
 );
 
+/** Download progress lives outside the buttons, so leaving a tab or the app keeps it running. */
+const downloads = createPhoneStore<{ progress: Record<string, number> }>({ progress: {} });
+
+function startDownload(id: string) {
+  const put = (value: number) =>
+    downloads.set((s) => ({ progress: { ...s.progress, [id]: value } }));
+  let value = 0;
+  put(value);
+  const timer = setInterval(() => {
+    value += 20;
+    if (value < 100) return put(value);
+    clearInterval(timer);
+    storeState.set((s) => ({ ...s, installed: [...new Set([...s.installed, id])] }));
+    downloads.set((s) => {
+      const { [id]: _done, ...rest } = s.progress;
+      return { progress: rest };
+    });
+  }, 220);
+}
+
 function AppIcon({ app, size = 56 }: { app: StoreApp; size?: number }) {
   return (
     <span
@@ -54,20 +74,10 @@ function AppIcon({ app, size = 56 }: { app: StoreApp; size?: number }) {
 
 function GetButton({ app, onOpenApp }: { app: StoreApp; onOpenApp?: SystemAppProps["onOpenApp"] }) {
   const { installed } = storeState.use();
-  const [progress, setProgress] = useState<number | null>(null);
+  const progress = downloads.use().progress[app.id];
   const [toast, showToast] = useToast();
   const has = installed.includes(app.id);
-  useEffect(() => {
-    if (progress === null) return;
-    if (progress >= 100) {
-      storeState.set((s) => ({ ...s, installed: [...new Set([...s.installed, app.id])] }));
-      setProgress(null);
-      return;
-    }
-    const t = setTimeout(() => setProgress((p) => (p === null ? null : p + 20)), 220);
-    return () => clearTimeout(t);
-  }, [progress, app.id]);
-  if (progress !== null)
+  if (progress !== undefined)
     return (
       <span data-testid={`store-progress-${app.id}`} className="relative h-7 w-7 shrink-0">
         <svg viewBox="0 0 36 36" className="h-7 w-7 -rotate-90">
@@ -100,7 +110,7 @@ function GetButton({ app, onOpenApp }: { app: StoreApp; onOpenApp?: SystemAppPro
         data-testid={`store-get-${app.id}`}
         onClick={(e) => {
           e.stopPropagation();
-          if (!has) setProgress(0);
+          if (!has) startDownload(app.id);
           else if (app.opens) onOpenApp?.(app.opens);
           else showToast(`${app.name} مثبّت ✓ (نسخة تجريبية)`);
         }}
