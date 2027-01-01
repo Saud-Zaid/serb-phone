@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Layers, Lock, SquarePen } from "lucide-react";
 import { DiscordApp } from "@/components/apps/DiscordApp";
 import { FilesApp } from "@/components/apps/FilesApp";
-import { HolbertonyatApp } from "@/components/apps/HolbertonyatApp";
 import { NotesApp } from "@/components/apps/NotesApp";
 import { PhotosApp } from "@/components/apps/PhotosApp";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
@@ -22,6 +21,7 @@ import { PhoneApp } from "@/components/apps/system/PhoneApp";
 import { SafariApp } from "@/components/apps/system/SafariApp";
 import { MessagesApp } from "@/components/apps/system/MessagesApp";
 import { MusicApp } from "@/components/apps/system/MusicApp";
+import { YAT_APPS, isYat } from "@/components/apps/yat";
 import { SearchApp } from "@/components/apps/system/SearchApp";
 import { prefersReducedMotion } from "@/lib/phoneSettings";
 import { AppSwitcher } from "@/components/iphone/AppSwitcher";
@@ -43,6 +43,9 @@ import { getStory, isStoryRunning, setStory, useStory } from "@/lib/story";
 import { runPhoneBack } from "@/lib/phoneBack";
 import { phoneMotion } from "@/lib/phoneMotion";
 import { LOCKED_FILE, resetFileExperience, type FileLink } from "@/lib/fileExperience";
+/** TEMPORARY, for choosing between the trials: `?try=1` opens the phone as if the story is
+ * finished. Remove before this reaches the students' link. */
+const isTrialLink = () => new URLSearchParams(window.location.search).has("try");
 let lastLaunchRect: DOMRect | null = null;
 export function SerbPhoneExperience({ discordDestination }: { discordDestination?: FileLink }) {
   const navigate = useNavigate();
@@ -88,7 +91,10 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
   const [returnToFile, setReturnToFile] = useState(false);
   // Someone who finished before lands on the card, with «العب من جديد» on it.
   useEffect(() => {
-    if (getStory().step === "done") setCardOpen(true);
+    if (isTrialLink()) {
+      setStory({ step: "done" });
+      setIsLocked(false);
+    } else if (getStory().step === "done") setCardOpen(true);
     // The photos inside the file must not wait for a weak connection later.
     for (const { src } of TOUR_PHOTOS) new Image().src = src;
   }, []);
@@ -270,8 +276,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
   };
   const replay = () => {
     resetFileExperience();
-    // It opens after the story, so the switcher must not offer it during a new one.
-    setRecentApps((prev) => prev.filter((id) => id !== "holbertonyat"));
+    // They open after the story, so the switcher must not offer them during a new one.
+    setRecentApps((prev) => prev.filter((id) => !isYat(id)));
     setCardOpen(false);
     cancelAppMotion();
     setShowSwitcher(false);
@@ -372,8 +378,12 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
         return <MusicApp focus={focus} onOpenApp={openApp} />;
       case "search":
         return <SearchApp focus={focus} onOpenApp={openApp} />;
-      case "holbertonyat":
-        return <HolbertonyatApp />;
+      case "yat-tear":
+      case "yat-zine":
+      case "yat-scene": {
+        const YatApp = YAT_APPS[activeApp];
+        return <YatApp />;
+      }
       case "files":
         return (
           <FilesApp

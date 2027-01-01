@@ -135,3 +135,32 @@ export const CARDS: NormalCard[] = [
     why: "اشرحه لهم. بيثبت عندك أكثر.",
   },
 ];
+
+/** Saud's own notes, in order. Saud has not confirmed this draft yet. */
+export const SERB_STORY: readonly string[] = [
+  "أول اجتماع كان 3 نوفمبر 2026.",
+  "حضره ناس بدون دعوة، ويبون يسجلون.",
+  "سألنا 20 شخص وش يبون يتعلمون. أكثر الصباحي يبي يبني نموذج من الصفر، ونص المسائي يبي هندسة الأوامر.",
+  "فصار لكل فترة موضوعها.",
+  "في 6 ديسمبر استقبلنا الدفعة 8.",
+];
+
+/** «الصومعة» is a study area, not a religious place: draw tables, never a tower or a book. */
+export const PLACES = {
+  silo: {
+    name: "الصومعة",
+    text: "طاولات مجتمعة، نجلس عليها متقابلين. نذاكر ونحل التاسكات، وإذا علق أحد منا بتاسك نسوي بير تو بير.",
+  },
+  rest: { name: "الاستراحة", text: "للعب والسوالف." },
+} as const;
+export type PlaceId = keyof typeof PLACES;
+
+/** Saud's photos. Logos, QR codes and screens are cropped or blurred, and nobody else is in them. */
+export const PHOTOS = [
+  { id: "posters", caption: "مشاريع الدفعة 5" },
+  { id: "night", caption: "طلعت 2 ونص بالليل" },
+  { id: "desk", caption: "الشغل الساعة 2 بالليل" },
+  { id: "food", caption: "يوم الأكل العالمي" },
+  { id: "cake", caption: "تخرج الدفعة 5" },
+] as const;
+export type YatPhotoId = (typeof PHOTOS)[number]["id"];

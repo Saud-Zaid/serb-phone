@@ -18,7 +18,9 @@ const backgroundTokens: Record<string, readonly [string, string]> = {
   music: ["music-top", "music-base"],
   clock: ["ink", "ink"],
   card: ["butter-top", "butter-base"],
-  holbertonyat: ["yat-top", "yat-base"],
+  "yat-tear": ["yat", "yat"],
+  "yat-zine": ["yat-deep", "yat-deep"],
+  "yat-scene": ["yat-deep", "yat"],
   battery: ["ink", "ink"],
 };
 const PHOTO_ICONS = import.meta.glob("../../assets/ios-icons/*.webp", {
@@ -326,28 +328,41 @@ export function IconArtwork({ id, clock }: { id: string; clock?: RiyadhClockDisp
             <path d="M24 27v16" stroke={color("butter-cut")} strokeWidth="2" />
           </>
         )}
-        {id === "holbertonyat" && (
+        {id === "yat-tear" && (
           <>
             <path
-              d="M17 11h27a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7v6l-8-6H17a7 7 0 0 1-7-7V18a7 7 0 0 1 7-7Z"
+              d="M0 22l8-2 7 3 9-3 8 2 9-3 8 3 11-2v24l-9 2-8-3-9 3-8-2-9 3-8-3-9 2Z"
               fill={PAPER}
             />
-            <circle cx="21" cy="23" r="2.6" fill={color("yat-base")} />
-            <circle cx="30.5" cy="23" r="2.6" fill={color("yat-base")} />
-            <circle cx="40" cy="23" r="2.6" fill={color("yat-base")} />
             <path
-              d="M15 33h17a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6H21l-7 5v-5.2A6 6 0 0 1 9 43v-4a6 6 0 0 1 6-6Z"
-              fill={color("yat-reply")}
-              stroke={color("yat-base")}
-              strokeWidth="2.4"
+              d="M0 26l9-2 8 3 8-3 9 2 9-3 8 3 9-2v17l-9 2-8-3-9 3-8-2-9 3-8-3-9 2Z"
+              fill={color("yat-orange")}
             />
+            <path d="M14 38l24-3 9 15-22 5Z" fill={color("yat-lilac")} />
+            <path d="M14 38l24-3 2 4-25 4Z" fill={PAPER} />
+          </>
+        )}
+        {id === "yat-zine" && (
+          <>
+            <path d="M14 11l34-1 1 41-34 1Z" fill={color("yat-lilac")} />
+            <path d="M12 9l34-1 1 41-34 1Z" fill={PAPER} />
+            <path d="M17 14l17-2 1 12-17 2Z" fill={color("yat-orange")} />
+            <path d="M22 28l20-1v9l-20 2Z" fill={INK} />
+            <path d="M17 41a8 8 0 0 1 16-1Z" fill={color("yat-mint")} />
+            <path d="M44 15v8M45 36v8" stroke={color("yat-deep")} strokeWidth="2" />
+          </>
+        )}
+        {id === "yat-scene" && (
+          <>
+            <path d="M0 29 60 14V60H0Z" fill={PAPER} />
+            <path d="M0 32 60 17V60H0Z" fill={color("yat-lilac")} />
             <path
-              d="M17 41q6.5 5 13 0"
-              fill="none"
-              stroke={color("yat-base")}
-              strokeWidth="2.6"
-              strokeLinecap="round"
+              d="M9 34v10M19 32v12M29 29v15M39 27v17M49 24v20"
+              stroke={color("yat-deep")}
+              strokeWidth="4"
             />
+            <path d="M12 8l20-2 1 13-20 2Z" fill={color("yat-orange")} />
+            <path d="M0 45l14-2 15 3 16-4 15 3v15H0Z" fill={color("yat-mint")} />
           </>
         )}
         {id === "music" && (

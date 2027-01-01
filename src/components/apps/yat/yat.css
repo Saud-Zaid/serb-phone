@@ -1,0 +1,223 @@
+/* «هولبيرتونيات»: cut paper shared by its apps. Delete with this folder. */
+@font-face {
+  font-family: "Yat Lalezar";
+  src: url("../../../assets/yat/lalezar.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Yat Rakkas";
+  src: url("../../../assets/yat/rakkas.woff2") format("woff2");
+  font-display: swap;
+}
+.yat-app {
+  --yat-purple: #4f29b7;
+  --yat-lilac: #e7ddff;
+  --yat-mint: #57e2d7;
+  --yat-black: #262626;
+  --yat-white: #f5f6fa;
+  --yat-orange: #ff6338;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--yat-purple);
+  color: var(--yat-black);
+  user-select: none;
+}
+/* The board is drawn at 372 × 826 and fitted to the 393 × 852 screen. */
+.yat-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 372px;
+  height: 826px;
+  transform: scale(1.05646, 1.03148);
+  transform-origin: 0 0;
+}
+.yat-art {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.yat-app text {
+  text-anchor: middle;
+  direction: rtl;
+}
+.yat-app .L {
+  font-family: "Yat Lalezar", var(--font-sans);
+}
+.yat-app .R {
+  font-family: "Yat Rakkas", var(--font-sans);
+}
+.yat-app .P {
+  font-weight: 600;
+}
+.yat-app .sh {
+  filter: drop-shadow(2px 4px 3px #150a3a80);
+}
+.yat-app .ly {
+  filter: drop-shadow(1px 2px 1px #150a3a66);
+}
+.yat-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.yat-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("../../../assets/yat/grain.webp");
+  z-index: 40;
+}
+.yat-hit {
+  position: absolute;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+.yat-hit:focus-visible,
+.yat-strip:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Text on scraps: HTML, so it wraps and stays readable by assistive tech. */
+.yat-strip {
+  display: inline-block;
+  filter: drop-shadow(2px 4px 2px #150a3a66);
+  transition: transform 120ms;
+}
+button.yat-strip:active {
+  transform: scale(0.96);
+}
+.yat-strip > span {
+  display: block;
+  padding: 0.28em 0.7em;
+  clip-path: polygon(0.6% 6%, 99% 0, 100% 94%, 1.6% 100%);
+}
+.yat-strip:nth-child(even) > span {
+  clip-path: polygon(0 0, 99.2% 5%, 98.4% 100%, 0.8% 95%);
+}
+
+.yat-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: #1d0d55cc;
+  display: flex;
+  flex-direction: column;
+}
+.yat-sheet-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 62px 12px 0;
+}
+.yat-sheet-scroll {
+  position: absolute;
+  inset: 10px 0 0;
+  padding: 18px 16px 24px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.yat-sheet-paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px #120836b0);
+}
+.yat-sheet-bar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 12px 38px;
+  background: #1d0d55;
+}
+.yat-answer {
+  align-self: stretch;
+  margin: 4px -16px;
+  padding: 22px 18px 24px;
+  animation: yat-rip 380ms ease-out both;
+  clip-path: polygon(
+    0 7%,
+    6% 3%,
+    14% 8%,
+    23% 2%,
+    33% 7%,
+    45% 3%,
+    57% 8%,
+    68% 2%,
+    79% 6%,
+    90% 2%,
+    100% 6%,
+    100% 95%,
+    92% 99%,
+    81% 94%,
+    70% 98%,
+    58% 93%,
+    47% 98%,
+    35% 94%,
+    24% 99%,
+    12% 94%,
+    0 98%
+  );
+}
+@keyframes yat-rip {
+  from {
+    transform: scaleY(0.05);
+    opacity: 0.4;
+  }
+}
+@keyframes yat-open {
+  from {
+    clip-path: inset(var(--yat-from));
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes yat-unfold {
+  from {
+    transform: perspective(900px) rotateX(-80deg);
+    opacity: 0.3;
+  }
+}
+@keyframes yat-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+.yat-in-tear {
+  animation: yat-open 340ms cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.yat-in-fold .yat-sheet-body {
+  transform-origin: 50% 0;
+  animation: yat-unfold 380ms ease-out both;
+}
+/* The scene stays in view above its text. */
+.yat-in-rise {
+  top: 268px;
+  background: none;
+  animation: yat-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.yat-in-rise .yat-sheet-body {
+  margin-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yat-app *,
+  .yat-sheet {
+    animation: none !important;
+    transition: none !important;
+  }
+}

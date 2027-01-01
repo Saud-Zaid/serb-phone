@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
@@ -7,7 +7,8 @@ vi.mock("@/lib/ringtone", () => ({ startRingtone: vi.fn(), stopRingtone: vi.fn()
 import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
 import { player } from "@/components/apps/system/MusicApp";
-import { CARDS, WORDS } from "@/data/holbertonyat";
+import { YAT_IDS } from "@/components/apps/yat";
+import { CARDS, PLACES, SERB_STORY, WORDS } from "@/data/holbertonyat";
 import { PLAYLISTS } from "@/data/phoneContent";
 import rawData from "@/data/lost-phone-data.json";
 import { resetFileExperience } from "@/lib/fileExperience";
@@ -287,27 +288,45 @@ describe("The card", () => {
     tap("الزبدة");
     expect(screen.getByTestId("end-card")).toBeInTheDocument();
   });
-  it("brings «هولبيرتونيات» after the story only: words open, cards answer to the end", () => {
+  it.each(YAT_IDS)("brings %s after the story only, with all of «هولبيرتونيات»", (id) => {
     start({ step: "week" });
-    expect(screen.queryByTestId("home-app-holbertonyat")).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`home-app-${id}`)).not.toBeInTheDocument();
     cleanup();
     start({ step: "done" });
     tap("تمام");
-    fireEvent.click(screen.getByTestId("home-app-holbertonyat"));
-    const app = screen.getByTestId("holbertonyat-app");
+    fireEvent.click(screen.getByTestId(`home-app-${id}`));
+    const app = screen.getByTestId(`${id}-app`);
+    const open = (label: string) => {
+      fireEvent.click(within(app).getAllByRole("button", { name: label })[0]!);
+      advance(1000);
+      return screen.getByTestId("yat-sheet");
+    };
+    const close = () => {
+      tap(/^(رجّعها مكانها|اطوِ الورقة|ارجع للمشهد)$/);
+      advance(1000);
+      expect(screen.queryByTestId("yat-sheet")).not.toBeInTheDocument();
+    };
+    const words = open("التشيكر");
     for (const { word, meaning } of WORDS) {
-      expect(app).not.toHaveTextContent(meaning);
-      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${word}`) }));
-      expect(app).toHaveTextContent(meaning);
+      fireEvent.click(within(words).getByRole("button", { name: word }));
+      expect(words).toHaveTextContent(meaning);
     }
-    fireEvent.click(screen.getByRole("tab", { name: "عادي ولا مو عادي؟" }));
+    close();
+    const cards = open("عادي ولا مو عادي؟");
     for (const { text, normal, why } of CARDS) {
       expect(screen.getByTestId("yat-card")).toHaveTextContent(text);
-      tap("عادي");
+      fireEvent.click(within(cards).getByRole("button", { name: "عادي" }));
       expect(screen.getByRole("status")).toHaveTextContent(`${normal ? "عادي" : "مو عادي"}${why}`);
       tap(/^(اللي بعدها|خلصنا)$/);
     }
-    expect(app).toHaveTextContent("خلصت البطاقات");
+    expect(cards).toHaveTextContent("خلصت البطاقات");
+    close();
+    expect(open("الصومعة")).toHaveTextContent(PLACES.silo.text);
+    close();
+    expect(open("الاستراحة")).toHaveTextContent(PLACES.rest.text);
+    close();
+    const serb = open("كيف طلع سرب؟");
+    for (const line of SERB_STORY) expect(serb).toHaveTextContent(line);
   });
   it("starts over on «العب من جديد»", () => {
     start({ step: "done" });
