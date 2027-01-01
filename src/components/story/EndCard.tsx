@@ -190,7 +190,7 @@ export function EndCard({ onClose, onReplay }: { onClose: () => void; onReplay: 
         <Fact title="أول أسبوع: ابصم كل يوم" note="من الثلاثاء 5 إلى الخميس 7 يناير، وما فيه أوف.">
           <Week />
         </Fact>
-        <Fact title="الدور الثالث هو الرسمي" note="ابصم على الجهازين، دخول وخروج. كلهم لازم.">
+        <Fact title="الدور الثالث هو الرسمي" note="كل يوم مرة دخول ومرة خروج، على الجهازين.">
           <Floors />
         </Fact>
         <Fact
