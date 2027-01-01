@@ -118,9 +118,13 @@ describe("SPH-T01 navigation and app switcher", () => {
   it("condition 6: opening another app from Discord leaves the Discord URL", async () => {
     const { router } = renderAt("/");
     await unlock();
+    await openNotes();
+    swipeHome();
     await openDiscord();
 
-    fireEvent.click(screen.getByTestId("discord-locked-text"));
+    openSwitcher();
+    const card = screen.getByRole("button", { name: "إغلاق الملاحظات" }).parentElement!;
+    fireEvent.click(card.nextElementSibling!);
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(screen.queryByTestId("discord-app")).not.toBeInTheDocument();
   });

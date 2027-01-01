@@ -474,6 +474,10 @@
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(24px) saturate(160%);
 }
+/* Over an open app the card must hide what is under it. */
+.file-notification-position .lock-notification {
+  background: var(--call-notification-glass);
+}
 .lock-notification:hover {
   background: var(--dock-glass);
 }
@@ -499,7 +503,7 @@
   0%, 70%, 100% { transform: none; opacity: 0.6; }
   80% { transform: translateY(-3px); opacity: 1; }
 }
-/* The SARAB notification drops in once, then glows once to catch the eye. */
+/* The lock notification drops in once, then glows once to catch the eye. */
 .lock-notification-arrive {
   animation:
     lock-notif-in 620ms cubic-bezier(0.2, 0.9, 0.25, 1.08) both,
@@ -969,9 +973,6 @@
 :root {
   --app-art-paper: #ffffff;
   --app-art-ink: #080808;
-  --app-art-glitch-deep: #1a1030;
-  --app-art-glitch-cyan: #4fd8ff;
-  --app-art-glitch-coral: #ff5a7a;
   --app-art-green-top: #5FFC7B;
   --app-art-green-base: #28D146;
   --app-art-discord: #5865F2;
@@ -1045,112 +1046,24 @@
   .lock-notification { min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
 }
 
-/* WhatsApp status viewer: the active segment fills over the 4s auto-advance. */
-@keyframes status-fill { from { width: 0; } to { width: 100%; } }
-.status-progress { animation: status-fill 4s linear both; }
-@media (prefers-reduced-motion: reduce) { .status-progress { animation: none; width: 100%; } }
-
-/* ───────── Glitch in the Phone ───────── */
-.glitch-screen {
-  background:
-    radial-gradient(120% 70% at 50% 0%, oklch(0.24 0.08 292 / 55%), transparent 60%),
-    radial-gradient(90% 60% at 50% 110%, oklch(0.3 0.09 222 / 35%), transparent 60%),
-    var(--hardware);
+/* ───────── Cohort 9 story ───────── */
+.file-glitch {
+  overflow: hidden;
+  filter: blur(14px) saturate(1.6);
+  animation: file-glitch 900ms steps(6) both;
 }
-.glitch-scan {
-  background: repeating-linear-gradient(to bottom, oklch(1 0 0 / 3.5%) 0 1px, transparent 1px 3px);
-  mix-blend-mode: overlay;
+@keyframes file-glitch {
+  0% { transform: translate(-14px, 4px) skewX(-9deg); filter: blur(2px) hue-rotate(150deg) contrast(2); }
+  25% { transform: translate(12px, -8px) skewX(7deg); filter: blur(6px) hue-rotate(-60deg) contrast(1.8); }
+  50% { transform: translate(-8px, 6px) scaleY(1.08); filter: blur(3px) hue-rotate(90deg) contrast(2.2); }
+  75% { transform: translate(6px, -3px) skewX(-4deg); filter: blur(9px) hue-rotate(20deg); }
+  100% { transform: none; filter: blur(14px) saturate(1.6); }
 }
-.glitch-text {
-  position: relative;
-  display: inline-block;
-}
-.glitch-text::before,
-.glitch-text::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.glitch-text::before {
-  color: var(--serb-cyan);
-  transform: translateX(-1.5px);
-  mix-blend-mode: screen;
-  animation: glitch-slice 3.2s steps(1) infinite;
-}
-.glitch-text::after {
-  color: var(--serb-coral);
-  transform: translateX(1.5px);
-  mix-blend-mode: screen;
-  animation: glitch-slice 2.7s steps(1) infinite reverse;
-}
-@keyframes glitch-slice {
-  0%, 86%, 100% { clip-path: inset(0 0 100% 0); }
-  88% { clip-path: inset(15% 0 55% 0); }
-  91% { clip-path: inset(60% 0 12% 0); }
-  94% { clip-path: inset(35% 0 40% 0); }
-}
-.glitch-notice {
-  background: var(--notification-glass);
-  border: 1px solid oklch(0.78 0.14 222 / 35%);
-  backdrop-filter: blur(24px) saturate(160%);
-  box-shadow: 0 0 24px oklch(0.78 0.14 222 / 18%);
-  animation: glitch-drop 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-@keyframes glitch-drop {
-  from { transform: translateY(-24px); opacity: 0; filter: blur(4px); }
-  60% { transform: translateY(2px) skewX(-2deg); }
-  to { transform: none; opacity: 1; filter: none; }
-}
-.glitch-noise {
-  background:
-    repeating-linear-gradient(90deg, oklch(1 0 0 / 7%) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(0deg, oklch(0.78 0.14 222 / 9%) 0 2px, transparent 2px 7px);
-  animation: glitch-jitter 180ms steps(2) infinite;
-  transition: opacity 200ms;
-}
-@keyframes glitch-jitter {
-  50% { transform: translate(-2px, 1px); }
-}
-.glitch-in { animation: glitch-fade 320ms ease-out both; }
-@keyframes glitch-fade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.glitch-stage { animation: glitch-enter 560ms cubic-bezier(0.32, 0.72, 0, 1) both; }
-@keyframes glitch-enter {
-  0% { opacity: 0; filter: blur(6px); transform: translateX(6px); }
-  18% { opacity: 0.6; transform: translateX(-4px) skewX(3deg); }
-  30% { transform: translateX(2px); }
-  100% { opacity: 1; filter: none; transform: none; }
-}
-.glitch-progress-now { animation: glitch-pulse 1.6s ease-in-out infinite; }
-@keyframes glitch-pulse { 50% { opacity: 0.45; } }
-.glitch-burst {
-  background: linear-gradient(transparent 0 30%, oklch(0.78 0.14 222 / 45%) 30% 33%, transparent 33% 62%, oklch(0.69 0.18 14 / 45%) 62% 64%, transparent 64%);
-  animation: glitch-burst 900ms steps(6) both;
-}
-@keyframes glitch-burst {
-  0% { opacity: 0; }
-  20% { opacity: 1; transform: translateX(-8px); }
-  50% { opacity: 1; transform: translateX(6px) scaleY(1.4); background-color: oklch(1 0 0 / 12%); }
-  100% { opacity: 0; transform: none; background-color: oklch(1 0 0 / 0%); }
-}
-.glitch-halo {
-  background: radial-gradient(50% 35% at 50% 45%, oklch(0.78 0.14 222 / 22%), transparent 70%);
-  animation: glitch-fade 1.6s ease-out both;
-}
-.glitch-line { animation: glitch-enter 900ms cubic-bezier(0.32, 0.72, 0, 1) both; }
-.glitch-line-2 { animation-delay: 700ms; }
-.glitch-line-3 { animation-delay: 1400ms; }
-/* The home icon flickers now and then: a hidden app waiting to be found. */
-.system-icon-glitch { animation: icon-flicker 7s steps(1) infinite; }
-@keyframes icon-flicker {
-  0%, 93%, 100% { filter: none; transform: none; }
-  94% { filter: hue-rotate(60deg) saturate(1.6); transform: translateX(-1.5px); }
-  96% { filter: none; transform: translateX(1.5px); }
+.story-glow { animation: story-glow 1.1s ease-in-out infinite; }
+@keyframes story-glow {
+  50% { box-shadow: 0 0 0 4px var(--ios-amber); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glitch-text::before, .glitch-text::after, .glitch-noise, .glitch-progress-now, .system-icon-glitch { animation: none; }
-  .glitch-notice, .glitch-in, .glitch-stage, .glitch-burst, .glitch-halo, .glitch-line { animation-duration: 1ms; animation-delay: 0ms; }
+  .file-glitch { animation: none; }
+  .story-glow { animation: none; box-shadow: 0 0 0 4px var(--ios-amber); }
 }

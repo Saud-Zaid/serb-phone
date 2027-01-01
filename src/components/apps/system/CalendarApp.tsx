@@ -1,12 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock3, MapPin, Plus, Trash2 } from "lucide-react";
-import {
-  CALENDAR_EVENTS,
-  RECURRING_EVENTS,
-  RECURRING_FROM,
-  type CalendarEvent,
-  type EventTone,
-} from "@/data/phoneContent";
+import { CALENDAR_EVENTS, type CalendarEvent, type EventTone } from "@/data/phoneContent";
 import { arabicDigits } from "@/lib/messageTime";
 import { createPhoneStore, uid } from "@/lib/phoneStore";
 import {
@@ -53,28 +47,13 @@ function fmtTime(t: string) {
   return arabicDigits(`${h % 12 || 12}:${pad2(m)} ${h < 12 ? "ص" : "م"}`);
 }
 
-/** All events (fixed + user + weekly SARAB meetups) falling on an ISO date. */
+/** All events (fixed + user) falling on an ISO date. */
 export function eventsOn(
   date: string,
   extra: CalendarEvent[] = [],
   removed: string[] = [],
 ): CalendarEvent[] {
-  const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
-  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const recurring: CalendarEvent[] =
-    date >= RECURRING_FROM
-      ? RECURRING_EVENTS.filter((r) => r.weekdays.includes(weekday)).map((r) => ({
-          id: `${r.id}-${date}`,
-          title: r.title,
-          date,
-          start: r.start,
-          end: r.end,
-          tone: r.tone,
-          location: r.location,
-          notes: "لقاء سرب الأسبوعي · مفتوح لكل الدفعات",
-        }))
-      : [];
-  return [...CALENDAR_EVENTS, ...extra, ...recurring]
+  return [...CALENDAR_EVENTS, ...extra]
     .filter((e) => e.date === date && !removed.includes(e.id))
     .sort((a, b) => (a.allDay ? -1 : b.allDay ? 1 : a.start.localeCompare(b.start)));
 }

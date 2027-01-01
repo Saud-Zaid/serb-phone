@@ -1,6 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FilesApp } from "@/components/apps/FilesApp";
 import { LockScreen } from "@/components/iphone/LockScreen";
 import { phoneMotion, useExitingBanner } from "@/lib/phoneMotion";
 
@@ -10,17 +9,6 @@ afterEach(() => {
 });
 
 describe("Final phone polish", () => {
-  it("keeps the Latin Stratum folder title right aligned on its RTL page", () => {
-    render(<FilesApp />);
-    const stratumFolder = screen.getAllByTestId("files-folder-item")[0];
-    if (!stratumFolder) throw new Error("Missing Stratum folder");
-    fireEvent.click(stratumFolder);
-    const title = screen.getByRole("heading", { name: "Stratum" });
-    expect(title).toHaveClass("text-right");
-    expect(title.querySelector("bdi")?.textContent).toBe("Stratum");
-    expect(title.closest('[dir="rtl"]')).not.toBeNull();
-    expect(title).not.toHaveAttribute("dir", "auto");
-  });
   it("uses only opacity for reduced-motion opening and closing", () => {
     expect(phoneMotion("scale(0.2)", false, true)).toEqual({
       frames: [{ opacity: 0 }, { opacity: 1 }],

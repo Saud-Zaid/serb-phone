@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Layers, Lock, SquarePen } from "lucide-react";
@@ -21,7 +21,6 @@ import { SafariApp } from "@/components/apps/system/SafariApp";
 import { MessagesApp } from "@/components/apps/system/MessagesApp";
 import { MusicApp } from "@/components/apps/system/MusicApp";
 import { SearchApp } from "@/components/apps/system/SearchApp";
-import { GlitchApp } from "@/components/apps/system/GlitchApp";
 import { prefersReducedMotion } from "@/lib/phoneSettings";
 import { AppSwitcher } from "@/components/iphone/AppSwitcher";
 import { FinalRevealModal } from "@/components/iphone/FinalRevealModal";
@@ -33,22 +32,20 @@ import { useRiyadhClock } from "@/lib/riyadhClock";
 import type { AppId, PhoneLaunchTarget } from "@/types/iphone";
 
 import { NotificationBanner } from "@/components/iphone/NotificationBanner";
-import { IncomingCall } from "@/components/iphone/IncomingCall";
-import { scheduleIncomingCall } from "@/lib/whatsappSession";
+import { LamaCall } from "@/components/story/LamaCall";
+import { EndCard } from "@/components/story/EndCard";
+import { TOUR_PHOTOS } from "@/components/story/FileStory";
+import { useStoryNudge } from "@/components/story/useStoryNudge";
+import { startLamaCall, useWhatsAppSession } from "@/lib/whatsappSession";
+import { getStory, isStoryRunning, setStory, useStory } from "@/lib/story";
+import { runPhoneBack } from "@/lib/phoneBack";
 import { phoneMotion } from "@/lib/phoneMotion";
-import {
-  asBanner,
-  dismissFileNotification,
-  getFileNotification,
-  resetFileExperience,
-  subscribeFileNotification,
-  trackOpenedApp,
-  type FileLink,
-} from "@/lib/fileExperience";
+import { LOCKED_FILE, resetFileExperience, type FileLink } from "@/lib/fileExperience";
 let lastLaunchRect: DOMRect | null = null;
 export function SerbPhoneExperience({ discordDestination }: { discordDestination?: FileLink }) {
   const navigate = useNavigate();
-  const notice = useSyncExternalStore(subscribeFileNotification, getFileNotification, () => null);
+  const story = useStory();
+  const { callPhase } = useWhatsAppSession();
   // iOS Safari only applies :active press states once the page listens for touches.
   useEffect(() => {
     const noop = () => {};
@@ -65,7 +62,6 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
       );
     }
     if (discordDestination) {
-      trackOpenedApp("discord");
       setIsLocked(false);
       setShowSwitcher(false);
       setActiveApp("discord");
@@ -86,9 +82,21 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
     // Not keyed on the URL: on Forward it changes before activeApp does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeApp]);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [returnToFile, setReturnToFile] = useState(false);
+  // Someone who finished before lands on the card, with «العب من جديد» on it.
   useEffect(() => {
-    if (!isLocked) scheduleIncomingCall();
-  }, [isLocked]);
+    if (getStory().step === "done") setCardOpen(true);
+    // The photos inside the file must not wait for a weak connection later.
+    for (const { src } of TOUR_PHOTOS) new Image().src = src;
+  }, []);
+  // Lama calls while the file is opening. Until the call ends it has not happened, so a
+  // reload in the middle rings again.
+  useEffect(() => {
+    if (isLocked || story.step !== "call") return;
+    const timer = setTimeout(startLamaCall, 1400);
+    return () => clearTimeout(timer);
+  }, [isLocked, story.step]);
   const [showSwitcher, setShowSwitcher] = useState(false);
   const [recentApps, setRecentApps] = useState<AppId[]>([]);
   const [visitedApps, setVisitedApps] = useState<AppId[]>([]);
@@ -131,7 +139,6 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
   const openDiscord = useCallback(
     (link: FileLink) => {
       cancelAppMotion();
-      trackOpenedApp("discord");
       setIsLocked(false);
       setShowSwitcher(false);
       setActiveApp("discord");
@@ -146,15 +153,19 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
 
   const openApp = useCallback(
     (target: PhoneLaunchTarget) => {
+      if (target.appId === "card") {
+        setCardOpen(true);
+        return;
+      }
       cancelAppMotion();
+      setReturnToFile(false);
       if (target.appId === "discord") {
         openDiscord({
-          server: target.discordServerId ?? "serb",
-          channel: target.discordChannelId ?? "announce",
+          server: target.discordServerId ?? "holberton",
+          channel: target.discordChannelId ?? "announcements",
         });
         return;
       }
-      trackOpenedApp(target.appId);
       setFocus(target.focus);
       setLaunchKey((k) => k + 1);
       setJumpToPinned(target.whatsappPinned === true);
@@ -194,6 +205,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
     (target?: PhoneLaunchTarget) => {
       if (target) {
         openApp(target);
+      } else if (isStoryRunning(getStory().step)) {
+        openApp({ appId: "files", filesOpenLocked: true });
       } else {
         setIsLocked(false);
       }
@@ -237,13 +250,68 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
     }
   }, [isLocked, showSwitcher, activeApp, autoRevealed, visitedApps.length, originTransform]);
 
+  // The call can end while another app is open; the choice after it lives in the file.
+  useEffect(() => {
+    if (!isLocked && story.step === "choice" && activeApp !== "files")
+      openApp({ appId: "files", filesOpenLocked: true });
+    // Only when the call ends: the visitor may still leave the file afterwards.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [story.step]);
+  const showCard = !isLocked && (story.step === "card" || cardOpen);
+  const closeCard = () => {
+    setCardOpen(false);
+    if (getStory().step === "card") {
+      setStory({ step: "done" });
+      cancelAppMotion();
+      setActiveApp(null);
+    }
+  };
+  const replay = () => {
+    resetFileExperience();
+    setCardOpen(false);
+    cancelAppMotion();
+    setShowSwitcher(false);
+    setActiveApp(null);
+    setIsLocked(true);
+  };
+  const nudge = useStoryNudge({
+    isLocked,
+    activeApp,
+    paused: showCard || showSwitcher || screenOff,
+  });
+
+  // The browser's back button closes one screen and never leaves the phone. Our history
+  // entry carries a flag; landing on any other entry means back was pressed.
+  const goBack = () => {
+    if (callPhase !== "idle") return;
+    if (showCard) closeCard();
+    else if (!isLocked && !runPhoneBack()) handleSwipeHome();
+  };
+  const latestBack = useRef(goBack);
+  latestBack.current = goBack;
+  useEffect(() => {
+    if (isLocked) return;
+    const guard = () => {
+      if (!window.history.state?.serbBack)
+        window.history.pushState({ ...window.history.state, serbBack: true }, "");
+    };
+    guard();
+    const onPop = (event: PopStateEvent) => {
+      if (event.state?.serbBack) return;
+      latestBack.current();
+      guard();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [isLocked]);
+
   const renderActiveApp = () => {
     switch (activeApp) {
       case "discord":
         return (
           <DiscordApp
-            serverId={discordDestination?.server ?? "serb"}
-            channelId={discordDestination?.channel ?? discordChannelId ?? "announce"}
+            serverId={discordDestination?.server ?? "holberton"}
+            channelId={discordDestination?.channel ?? discordChannelId ?? "announcements"}
             onSelectRoute={openDiscord}
             onOpenLockedFile={() => openApp({ appId: "files", filesOpenLocked: true })}
           />
@@ -254,6 +322,9 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
             initialChatId={whatsappChatId}
             initialPinned={jumpToPinned}
             onOpenApp={openApp}
+            onReturn={
+              returnToFile ? () => openApp({ appId: "files", filesOpenLocked: true }) : undefined
+            }
           />
         );
       case "photos":
@@ -295,18 +366,16 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
         return <MusicApp focus={focus} onOpenApp={openApp} />;
       case "search":
         return <SearchApp focus={focus} onOpenApp={openApp} />;
-      case "glitch":
-        return <GlitchApp focus={focus} onOpenApp={openApp} />;
       case "files":
         return (
           <FilesApp
             key={launchKey}
             initialFolder={focus}
             initialOpen={filesOpenLocked}
-            onOpenHint={(chat) =>
-              openApp({ appId: "whatsapp", whatsappChatId: chat, whatsappPinned: true })
-            }
-            onOpenDiscord={openDiscord}
+            onOpenHint={(chat) => {
+              openApp({ appId: "whatsapp", whatsappChatId: chat });
+              setReturnToFile(true);
+            }}
           />
         );
       default:
@@ -320,7 +389,7 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
       className="phone-stage serb-stage-bg relative flex w-full flex-col items-center justify-center overflow-hidden"
     >
       <IphoneFrame
-        lockBackground={<HomeScreen onOpenApp={openApp} onOpenReveal={() => setRevealOpen(true)} />}
+        lockBackground={<HomeScreen onOpenApp={openApp} />}
         timeStr={timeStr}
         isLocked={isLocked}
         hasOpenApp={Boolean(activeApp) && !showSwitcher}
@@ -352,6 +421,7 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
             gregorianDate={gregorianDate}
             hijriDate={hijriDate}
             onUnlock={handleUnlock}
+            nudge={nudge.lockNudge}
           />
         ) : showSwitcher ? (
           <AppSwitcher
@@ -376,7 +446,6 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
                 lastLaunchRect = element.getBoundingClientRect();
               }}
               visitedApps={visitedApps}
-              onOpenReveal={() => setRevealOpen(true)}
             />
             {activeApp && (
               <div key={activeApp} ref={appLayer} className="app-motion-layer">
@@ -386,35 +455,15 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
           </>
         )}
         <NotificationBanner
-          notification={notice ? asBanner(notice) : null}
-          onDismiss={dismissFileNotification}
-          onTap={() => {
-            if (!notice) return;
-            dismissFileNotification();
-            if (notice.app === "discord" && notice.server && notice.channel) {
-              openDiscord({ server: notice.server, channel: notice.channel });
-              return;
-            }
-            if (notice.app === "whatsapp") {
-              openApp({ appId: "whatsapp", whatsappChatId: notice.chat });
-              return;
-            }
-            if (notice.app === "notes") {
-              const note = NOTES_DATA.find((n) => n.title.startsWith("Stratum 🦅"));
-              if (note) openNote(note.title);
-              else openApp({ appId: "notes" });
-              return;
-            }
-            if (notice.app === "photos") {
-              const index = PHOTOS_DATA.findIndex((p) => p.file === "PHOTO_1");
-              if (index >= 0) openPhoto(index);
-              else openApp({ appId: "photos" });
-              return;
-            }
-            openApp({ appId: notice.app });
+          notification={nudge.shown}
+          onDismiss={nudge.dismiss}
+          onTap={({ target }) => {
+            nudge.dismiss();
+            openApp(target);
           }}
         />
-        <IncomingCall onOpenChat={(chat) => openApp({ appId: "whatsapp", whatsappChatId: chat })} />
+        {showCard && <EndCard onClose={closeCard} onReplay={replay} />}
+        <LamaCall />
       </IphoneFrame>
 
       <div className="mt-3 hidden h-7 items-center justify-center gap-5 text-foreground/45 min-[600px]:flex">

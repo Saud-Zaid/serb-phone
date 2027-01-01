@@ -31,7 +31,7 @@ describe("Short-screen layout", () => {
   });
 
   it("tags the home search pill and dock the rules target", () => {
-    const { container } = render(<HomeScreen onOpenApp={vi.fn()} onOpenReveal={vi.fn()} />);
+    const { container } = render(<HomeScreen onOpenApp={vi.fn()} />);
     expect(container.querySelector(".home-search-pill")).not.toBeNull();
     expect(container.querySelector(".home-dock")).not.toBeNull();
   });

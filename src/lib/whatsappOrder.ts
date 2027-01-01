@@ -1,4 +1,5 @@
 import type { ParsedWhatsAppChat } from "@/types/iphone";
+import { STORY_DAY } from "./story";
 
 // Compare data dates, not just clock times: a yesterday chat outranks an older dated chat.
 const months = [
@@ -19,6 +20,7 @@ function latest(chat: ParsedWhatsAppChat) {
   const label = chat.days.at(-1)?.label ?? "";
   let day = 1000;
   if (label === "أمس") day = 999;
+  else if (label === STORY_DAY) day = 998;
   else if (label && label !== "اليوم") {
     const match = /^(\d+)\s+(.+)$/.exec(label);
     day = match ? (months.indexOf(match[2] ?? "") + 1) * 32 + Number(match[1]) : 0;

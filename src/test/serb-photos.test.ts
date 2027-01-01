@@ -6,7 +6,7 @@ import { PHOTO_ASSET_MAP } from "@/data/serbData";
 describe("gallery photos", () => {
   it("come from files that are in the repo", () => {
     const urls = Object.values(PHOTO_ASSET_MAP).flat();
-    expect(urls).toHaveLength(8);
+    expect(urls).toHaveLength(7);
     expect(urls.filter((url) => !existsSync(join(process.cwd(), url)))).toEqual([]);
   });
 });

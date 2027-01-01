@@ -21,8 +21,9 @@ afterEach(cleanup);
 
 describe("SPH-T09 mail restore", () => {
   it("returns a sent mail to Sent, without the Inbox toast", () => {
+    const sent = { ...mailStore.get().items[0]!, id: "sent-1", box: "sent" as const };
+    mailStore.set((s) => ({ items: [...s.items, sent] }));
     render(<MailApp />);
-    const sent = mailStore.get().items.find((m) => m.box === "sent")!;
     deleteThenRestore("sent", sent.id);
     expect(screen.queryByText("تم الاسترجاع للوارد")).toBeNull();
     goTo("sent");

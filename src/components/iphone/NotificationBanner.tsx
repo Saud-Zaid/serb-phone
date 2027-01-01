@@ -42,7 +42,7 @@ export function NotificationBanner({
               {notification.title && (
                 <span
                   dir="auto"
-                  className="whitespace-pre-wrap text-[12.5px] font-bold text-foreground"
+                  className="whitespace-pre-wrap text-[15px] font-bold text-foreground"
                 >
                   {notification.title}
                 </span>
@@ -55,7 +55,7 @@ export function NotificationBanner({
             </div>
             <p
               dir="auto"
-              className="mt-0.5 whitespace-pre-wrap break-words text-[11.5px] leading-snug text-foreground"
+              className="mt-0.5 whitespace-pre-wrap break-words text-[16px] leading-snug text-foreground"
             >
               {notification.body}
             </p>

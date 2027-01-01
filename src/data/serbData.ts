@@ -6,7 +6,6 @@ import eveningMeeting1 from "@/assets/photos/evening-first-meeting-1.webp";
 import eveningMeeting2 from "@/assets/photos/evening-first-meeting-2.webp";
 import worldFoodDay from "@/assets/photos/world-food-day.webp";
 import muathSession from "@/assets/photos/muath-community-session.webp";
-import stratumGraph from "@/assets/photos/stratum-graph-view.webp";
 import type {
   AppId,
   CoreAppId,
@@ -33,7 +32,6 @@ export const PHOTO_ASSET_MAP: Record<string, readonly string[]> = {
   PHOTO_1: [eveningMeeting1, eveningMeeting2],
   PHOTO_2: [faisalPrize, faisalPatent],
   PHOTO_3: [saudLatency],
-  PHOTO_4: [stratumGraph],
   PHOTO_5: [worldFoodDay],
   PHOTO_6: [muathSession],
 };
@@ -280,6 +278,7 @@ export function parseLostPhoneData(raw: unknown): ParsedLostPhoneData {
       id,
       name,
       isGroup,
+      ...(entry["read"] === true ? { read: true } : {}),
       pinned: isPinned,
       unread,
       lastTime: explicitLastTime.length > 0 ? explicitLastTime : (lastMsg?.t ?? ""),
@@ -385,5 +384,5 @@ export const APP_META: Record<AppId, { label: string }> = {
   messages: { label: "الرسائل" },
   music: { label: "الموسيقى" },
   search: { label: "بحث" },
-  glitch: { label: "Glitch" },
+  card: { label: "البطاقة" },
 };

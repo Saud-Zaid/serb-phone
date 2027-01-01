@@ -1,75 +1,40 @@
 import { useEffect, useSyncExternalStore } from "react";
-import rawData from "@/data/lost-phone-data.json";
 import type { ParsedWhatsAppChat } from "@/types/iphone";
 import { currentRiyadhMessageTime } from "./messageTime";
 import { startRingtone, stopRingtone } from "./ringtone";
+import { LAMA_CHAT, getStory, setStory, type StoryState } from "./story";
 
-function record(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-}
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-export function parseIncomingCall(raw: unknown) {
-  const files = record(raw)["files"];
-  const call = record(Array.isArray(files) ? record(files[0])["incomingCall"] : null);
-  const message = record(call["thenMessage"]);
-  if (!text(call["from"]) || !text(call["chat"])) return null;
-  return {
-    from: text(call["from"]),
-    chat: text(call["chat"]),
-    trigger: text(call["trigger"]),
-    delaySeconds: typeof call["delaySeconds"] === "number" ? Math.max(0, call["delaySeconds"]) : 0,
-    vibrate: call["vibrate"] === true,
-    thenMessage: {
-      from: text(message["from"]),
-      text: text(message["text"]),
-      t: text(message["t"]),
-      chat: text(message["chat"]),
-    },
-  };
-}
-export const INCOMING_CALL = parseIncomingCall(rawData);
-export interface CallEvent {
-  callTime: string;
-  messageTime: string;
-}
-type CallPhase = "idle" | "ringing" | "connecting" | "ended";
+export const CALLER = "لمى";
+export const MISSED_TEXT = "سعود دقيت وما رديت. لا يطلع الملف قبل ما يخلص";
+/** How long Lama lets it ring. */
+export const RING_MS = 15000;
+
+type CallPhase = "idle" | "ringing" | "talking";
 interface WhatsAppSession {
   hydrated: boolean;
   readChats: readonly string[];
   callPhase: CallPhase;
-  callEvent: CallEvent | null;
-  callBanner: boolean;
 }
-const emptySession: WhatsAppSession = {
-  hydrated: false,
-  readChats: [],
-  callPhase: "idle",
-  callEvent: null,
-  callBanner: false,
-};
+const emptySession: WhatsAppSession = { hydrated: false, readChats: [], callPhase: "idle" };
 let state = emptySession;
-let callDone = false;
-let callTime = "";
 const listeners = new Set<() => void>();
-const timers = new Set<ReturnType<typeof setTimeout>>();
 let answerTimer: ReturnType<typeof setTimeout> | undefined;
 let vibrationTimer: ReturnType<typeof setInterval> | undefined;
+
 function vibrate(pattern: number | number[]) {
-  if (
-    typeof navigator === "undefined" ||
-    !("vibrate" in navigator) ||
-    typeof navigator.vibrate !== "function"
-  )
-    return;
+  if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
   try {
     navigator.vibrate(pattern);
   } catch {
     /* Unsupported device or denied user activation. */
   }
 }
-function stopVibration() {
+function stopRinging() {
+  clearTimeout(answerTimer);
+  silenceIncomingCall();
+}
+/** The side button: the ring and the vibration stop, the call stays until it times out. */
+export function silenceIncomingCall() {
   stopRingtone();
   if (vibrationTimer === undefined) return;
   clearInterval(vibrationTimer);
@@ -79,14 +44,6 @@ function stopVibration() {
 function update(patch: Partial<WhatsAppSession>) {
   state = { ...state, ...patch };
   listeners.forEach((listener) => listener());
-}
-function later(fn: () => void, ms: number) {
-  const timer = setTimeout(() => {
-    timers.delete(timer);
-    fn();
-  }, ms);
-  timers.add(timer);
-  return timer;
 }
 export function subscribeWhatsAppSession(listener: () => void) {
   listeners.add(listener);
@@ -100,7 +57,6 @@ export function getWhatsAppSession() {
 export function hydrateWhatsAppSession() {
   if (state.hydrated || typeof window === "undefined") return;
   let readChats: string[] = [];
-  let callEvent: CallEvent | null = null;
   try {
     const stored: unknown = JSON.parse(sessionStorage.getItem("serb.readChats") ?? "[]");
     if (Array.isArray(stored))
@@ -108,18 +64,7 @@ export function hydrateWhatsAppSession() {
   } catch {
     /* Memory-only session when storage is blocked. */
   }
-  try {
-    const stored = localStorage.getItem("serb.lamaCallDone");
-    callDone = Boolean(stored);
-    if (stored) {
-      const event = record(JSON.parse(stored));
-      if (typeof event["callTime"] === "string" && typeof event["messageTime"] === "string")
-        callEvent = { callTime: event["callTime"], messageTime: event["messageTime"] };
-    }
-  } catch {
-    /* Memory-only call when storage is blocked. */
-  }
-  update({ hydrated: true, readChats, callEvent });
+  update({ hydrated: true, readChats });
 }
 export function useWhatsAppSession() {
   const session = useSyncExternalStore(
@@ -137,110 +82,71 @@ function saveReadChats() {
     /* Keep the in-memory session. */
   }
 }
-function saveCall(event: CallEvent) {
-  try {
-    localStorage.setItem("serb.lamaCallDone", JSON.stringify(event));
-  } catch {
-    /* Keep the call history in memory. */
-  }
-}
 export function markChatRead(id: string) {
   hydrateWhatsAppSession();
   if (state.readChats.includes(id)) return;
   update({ readChats: [...state.readChats, id] });
   saveReadChats();
 }
-export function scheduleIncomingCall() {
-  hydrateWhatsAppSession();
-  if (!INCOMING_CALL || INCOMING_CALL.trigger !== "after-unlock" || callDone) return;
-  // Memory only until it rings, so a reload before the ring does not lose the call.
-  callDone = true;
-  later(() => {
-    callTime = currentRiyadhMessageTime();
-    // A reload during the ring restores this as a missed call.
-    saveCall({ callTime, messageTime: callTime });
-    update({ callPhase: "ringing" });
-    startRingtone();
-    if (INCOMING_CALL.vibrate) {
-      const pattern = [500, 300, 500, 300, 500, 1200];
-      vibrate(pattern);
-      vibrationTimer = setInterval(() => vibrate(pattern), 3300);
-    }
-    answerTimer = later(finishIncomingCall, 10000);
-  }, INCOMING_CALL.delaySeconds * 1000);
+
+/* ───────── Lama's call. It counts only once it ends, is declined, or is not answered. ───────── */
+export function startLamaCall() {
+  if (state.callPhase !== "idle" || getStory().step !== "call") return;
+  update({ callPhase: "ringing" });
+  startRingtone();
+  const pattern = [500, 300, 500, 300, 500, 1200];
+  vibrate(pattern);
+  vibrationTimer = setInterval(() => vibrate(pattern), 3300);
+  answerTimer = setTimeout(missLamaCall, RING_MS);
 }
-/** The side button: the ring and the vibration stop, the call stays until it times out. */
-export function silenceIncomingCall() {
-  stopVibration();
-}
-export function finishIncomingCall() {
-  if (state.callPhase === "idle") return;
-  stopVibration();
-  clearTimeout(answerTimer);
-  const callEvent = { callTime, messageTime: currentRiyadhMessageTime() };
-  const chat = INCOMING_CALL?.thenMessage.chat || INCOMING_CALL?.chat;
-  update({
-    callPhase: "idle",
-    callEvent,
-    callBanner: true,
-    readChats: state.readChats.filter((id) => id !== chat),
-  });
-  saveReadChats();
-  saveCall(callEvent);
-  later(dismissCallBanner, 4000);
-}
-export function acceptIncomingCall() {
+export function acceptLamaCall() {
   if (state.callPhase !== "ringing") return;
-  stopVibration();
-  clearTimeout(answerTimer);
-  update({ callPhase: "connecting" });
-  later(() => {
-    update({ callPhase: "ended" });
-    later(finishIncomingCall, 1000);
-  }, 1500);
+  stopRinging();
+  update({ callPhase: "talking" });
 }
-export function dismissCallBanner() {
-  update({ callBanner: false });
+/** «اتصل على لمى» after a missed call: she picks up at once. */
+export function callLamaBack() {
+  if (state.callPhase === "idle") update({ callPhase: "talking" });
+}
+export function missLamaCall() {
+  if (state.callPhase !== "ringing") return;
+  stopRinging();
+  setStory({ step: "choice", call: "missed", callTime: currentRiyadhMessageTime() });
+  update({ callPhase: "idle", readChats: state.readChats.filter((id) => id !== LAMA_CHAT) });
+  saveReadChats();
+}
+export function endLamaCall() {
+  if (state.callPhase !== "talking") return;
+  setStory({ step: "choice", call: "answered", callTime: currentRiyadhMessageTime() });
+  update({ callPhase: "idle" });
 }
 export function withCallMessages(
   chat: ParsedWhatsAppChat,
-  event = state.callEvent,
+  story: Pick<StoryState, "call" | "callTime"> = getStory(),
 ): ParsedWhatsAppChat {
-  const call = INCOMING_CALL;
-  if (!event || !call || chat.id !== (call.thenMessage.chat || call.chat)) return chat;
-  const missed = {
-    id: "lama-missed-call",
-    from: "",
-    text: "",
-    t: event.callTime,
-    pinned: false,
-    system: true,
+  if (!story.call || chat.id !== LAMA_CHAT) return chat;
+  const t = story.callTime;
+  const missed = story.call === "missed";
+  const messages = [
+    {
+      id: "lama-call",
+      from: "",
+      text: missed ? "مكالمة صوتية فائتة" : "مكالمة صوتية",
+      t,
+      pinned: false,
+      system: true,
+    },
+    ...(missed ? [{ id: "lama-message", from: CALLER, text: MISSED_TEXT, t, pinned: false }] : []),
+  ];
+  return {
+    ...chat,
+    days: [...chat.days, { label: "اليوم", messages }],
+    ...(missed ? { previewText: MISSED_TEXT } : {}),
+    lastTime: t,
   };
-  const message = {
-    id: "lama-then-message",
-    from: call.thenMessage.from,
-    text: call.thenMessage.text,
-    t: event.messageTime,
-    pinned: false,
-  };
-  const days = chat.days.map((day) => ({ ...day, messages: [...day.messages] }));
-  const lastDay = days[days.length - 1];
-  if (lastDay?.label === "اليوم") lastDay.messages.push(missed, message);
-  else days.push({ label: "اليوم", messages: [missed, message] });
-  return { ...chat, days, previewText: message.text, lastTime: message.t };
 }
 export function resetWhatsAppSession() {
-  stopVibration();
-  timers.forEach((timer) => clearTimeout(timer));
-  timers.clear();
-  answerTimer = undefined;
-  callDone = false;
-  callTime = "";
-  try {
-    localStorage.removeItem("serb.lamaCallDone");
-  } catch {
-    /* No storage to reset. */
-  }
+  stopRinging();
   try {
     sessionStorage.removeItem("serb.readChats");
   } catch {

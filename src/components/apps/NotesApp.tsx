@@ -17,7 +17,7 @@ const FOLDERS = [
   { id: "trash", label: "المحذوفة مؤخرًا" },
 ] as const;
 type FolderId = (typeof FOLDERS)[number]["id"];
-const SARAB_WORDS = ["سرب", "Stratum", "برومبت", "فعالية", "سيشن", "AI", "مودل", "أدوات"];
+const SARAB_WORDS = ["سرب", "برومبت", "فعالية", "سيشن", "AI", "مودل", "أدوات"];
 const inSarab = (note: ParsedNoteItem) => SARAB_WORDS.some((word) => note.body.includes(word));
 export interface NotesAppHandle {
   openNoteByTitle: (title: string) => boolean;
@@ -240,8 +240,6 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
   const ownVisible = (folder === "trash" ? mine.trash : mine.notes).filter(
     (note) => matches(note) && (folder !== "sarab" || inSarab(note)),
   );
-  const pinned = visible.filter((note) => note.title.startsWith("Stratum"));
-  const others = visible.filter((note) => !note.title.startsWith("Stratum"));
   const rows = (items: ParsedNoteItem[]) => (
     <div className="overflow-hidden rounded-[12px] bg-notes-surface">
       {items.map((note) => {
@@ -310,12 +308,6 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
         data-testid="notes-list"
         className="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4"
       >
-        {pinned.length > 0 && (
-          <section data-testid="notes-pinned-section">
-            <h2 className="mb-2 text-[20px] font-bold">مثبّتة</h2>
-            {rows(pinned)}
-          </section>
-        )}
         {ownVisible.length > 0 && (
           <section data-testid="notes-own-section">
             {folder !== "trash" && (
@@ -353,7 +345,7 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
             </div>
           </section>
         )}
-        {others.length > 0 && rows(others)}
+        {visible.length > 0 && rows(visible)}
         {visible.length === 0 && ownVisible.length === 0 && (
           <p className="py-16 text-center text-[15px] text-notes-muted">
             {folder === "trash" ? "ما فيه ملاحظات محذوفة" : "لا توجد ملاحظات"}

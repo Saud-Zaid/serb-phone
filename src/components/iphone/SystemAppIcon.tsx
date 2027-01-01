@@ -12,12 +12,11 @@ export const DECORATIVE_APPS = [
   { id: "camera", label: "الكاميرا" },
   { id: "mail", label: "البريد" },
   { id: "store", label: "App Store" },
-  { id: "glitch", label: "Glitch" },
+  { id: "messages", label: "الرسائل" },
 ] as const satisfies readonly { id: SystemAppId; label: string }[];
 export const DECORATIVE_DOCK = [
   { id: "phone", label: "الهاتف" },
   { id: "safari", label: "Safari" },
-  { id: "messages", label: "الرسائل" },
   { id: "music", label: "الموسيقى" },
 ] as const satisfies readonly { id: SystemAppId; label: string }[];
 

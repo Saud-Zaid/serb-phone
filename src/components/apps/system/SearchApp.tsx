@@ -9,8 +9,9 @@ import {
   StickyNote,
   UserRound,
 } from "lucide-react";
-import { APP_META, NOTES_DATA, WHATSAPP_DATA } from "@/data/serbData";
+import { APP_META, NOTES_DATA } from "@/data/serbData";
 import { CALENDAR_EVENTS, CONTACTS, MAIL, WEB_PAGES } from "@/data/phoneContent";
+import { storyChats } from "@/lib/story";
 import { DISCORD_DATA } from "@/lib/discordData";
 import { FILE_DISPLAY_ITEMS } from "@/lib/filesPresentation";
 import { IosAppIcon } from "@/components/iphone/IosAppIcon";
@@ -26,7 +27,9 @@ interface Hit {
   target: PhoneLaunchTarget;
   haystack: string;
 }
-const SEARCHABLE_APPS = (Object.keys(APP_META) as AppId[]).filter((id) => id !== "search");
+const SEARCHABLE_APPS = (Object.keys(APP_META) as AppId[]).filter(
+  (id) => id !== "search" && id !== "card",
+);
 const icon = (Icon: typeof Mail, cls: string) => (
   <span
     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-icon-paper ${cls}`}
@@ -47,7 +50,7 @@ export function buildIndex(): Hit[] {
       target: { appId: id },
       haystack: `${APP_META[id].label} ${id}`,
     });
-  for (const chat of WHATSAPP_DATA.chats) {
+  for (const chat of storyChats().chats) {
     hits.push({
       id: `chat-${chat.id}`,
       group: "WhatsApp",
@@ -135,15 +138,15 @@ export function buildIndex(): Hit[] {
         haystack: `${doc.name} ${doc.body}`,
       });
   }
-  const serb = DISCORD_DATA.servers.find((s) => s.id === "serb");
-  for (const ch of serb?.channels ?? [])
+  const holberton = DISCORD_DATA.servers.find((s) => s.id === "holberton");
+  for (const ch of holberton?.channels ?? [])
     hits.push({
       id: `discord-${ch.id}`,
       group: "Discord",
       title: `# ${ch.name}`,
-      subtitle: ch.topicText || "سرب",
+      subtitle: ch.topicText || "Holberton School",
       icon: icon(Hash, "bg-discord-blurple"),
-      target: { appId: "discord", discordServerId: "serb", discordChannelId: ch.id },
+      target: { appId: "discord", discordServerId: "holberton", discordChannelId: ch.id },
       haystack: `${ch.name} ${ch.topicText} ${ch.history.map((m) => m.text).join(" ")}`,
     });
   for (const p of WEB_PAGES)
@@ -194,7 +197,7 @@ export function SearchApp({ onOpenApp, focus }: SystemAppProps) {
             </div>
             <p className="mb-2 text-[13px] font-semibold text-muted-foreground">جرّب تبحث عن</p>
             <div className="flex flex-wrap gap-2">
-              {["Stratum", "فعالية", "Attention", "ماتشا", "أوبسيديان", "سرب"].map((s) => (
+              {["نورة", "الملف", "التذاكر", "سرب"].map((s) => (
                 <Tap
                   key={s}
                   onClick={() => setQuery(s)}
