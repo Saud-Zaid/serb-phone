@@ -24,6 +24,8 @@ const MIN_BAR_WIDTH = 0.5;
 const EDGE_TOLERANCE = 24;
 /** Never give up more than this share of the height to bars, so the phone stays usable. */
 const MAX_COVER = 0.4;
+/** Fields that bring up an on-screen keyboard. */
+const TEXT_FIELD = "textarea, input:not([type='range']):not([type='checkbox'])";
 
 const fallback: StageInsets = { height: 0, width: 0, top: 0, bottom: 0 };
 let current: StageInsets = fallback;
@@ -36,10 +38,19 @@ function isOurs(element: Element): boolean {
   );
 }
 
+/** A text field is focused on a touch screen, so lost height is the on-screen keyboard. */
+function isTyping(): boolean {
+  return Boolean(
+    window.matchMedia?.("(pointer: coarse)").matches && document.activeElement?.matches(TEXT_FIELD),
+  );
+}
+
 function measure(): StageInsets {
   const vv = window.visualViewport;
   const width = Math.round(Math.min(window.innerWidth, vv?.width ?? window.innerWidth));
   const height = Math.round(Math.min(window.innerHeight, vv?.height ?? window.innerHeight));
+  // The phone keeps its size behind the keyboard; the browser pans to the focused field.
+  if (width === current.width && height < current.height && isTyping()) return current;
   const offsetTop = Math.round(vv?.offsetTop ?? 0);
   let top = 0;
   let bottom = 0;
