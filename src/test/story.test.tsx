@@ -8,7 +8,8 @@ import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
 import { player } from "@/components/apps/system/MusicApp";
 import { YAT_IDS } from "@/components/apps/yat";
-import { CARDS, PLACES, SERB_STORY, WORDS } from "@/data/holbertonyat";
+import { fromKey } from "@/components/apps/yat/shared";
+import { CARDS, LINKS, PLACES, SERB_STORY, WORDS } from "@/data/holbertonyat";
 import { PLAYLISTS } from "@/data/phoneContent";
 import rawData from "@/data/lost-phone-data.json";
 import { resetFileExperience } from "@/lib/fileExperience";
@@ -327,6 +328,16 @@ describe("The card", () => {
     close();
     const serb = open("كيف طلع سرب؟");
     for (const line of SERB_STORY) expect(serb).toHaveTextContent(line);
+    tap(/طيب أنا وش أضيف؟/);
+    expect(screen.getByRole("status")).toHaveTextContent("قل لهم.");
+  });
+  it("links «هولبيرتونيات» pieces only to pieces that exist", () => {
+    for (const key of Object.entries(LINKS).flatMap(([from, { to }]) => [from, to])) {
+      const target = fromKey(key);
+      if ("index" in target) expect(target.index, key).toBeGreaterThanOrEqual(0);
+      else if (target.kind === "place") expect(PLACES[target.id], key).toBeDefined();
+      else expect(key).toBe("serb");
+    }
   });
   it("starts over on «العب من جديد»", () => {
     start({ step: "done" });

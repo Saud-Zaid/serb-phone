@@ -3,10 +3,15 @@
  * no visitor text ever reaches it. Coordinates are the 372 × 826 board of `Stage`.
  */
 import cake from "@/assets/yat/cake.webp";
+import cakeColor from "@/assets/yat/cake-color.webp";
 import desk from "@/assets/yat/desk.webp";
+import deskColor from "@/assets/yat/desk-color.webp";
 import food from "@/assets/yat/food.webp";
+import foodColor from "@/assets/yat/food-color.webp";
 import night from "@/assets/yat/night.webp";
+import nightColor from "@/assets/yat/night-color.webp";
 import posters from "@/assets/yat/posters.webp";
+import postersColor from "@/assets/yat/posters-color.webp";
 import saudPhoto from "@/assets/yat/saud.webp";
 
 export const PU = "#4F29B7";
@@ -17,6 +22,14 @@ export const WH = "#F5F6FA";
 export const OR = "#FF6338";
 export const DK = "#35198A";
 export const SRC = { cake, desk, food, night, posters, saud: saudPhoto };
+/** The same photos in their own colors, for when one is opened. */
+export const COLOR = {
+  cake: cakeColor,
+  desk: deskColor,
+  food: foodColor,
+  night: nightColor,
+  posters: postersColor,
+};
 
 export type Point = [number, number];
 export type Shape = Point[];

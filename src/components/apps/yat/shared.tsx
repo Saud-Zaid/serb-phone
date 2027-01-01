@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import {
   CARDS,
+  CARDS_END,
+  LINKS,
   PHOTOS,
   PLACES,
+  SERB_END,
   SERB_STORY,
   WORDS,
   type PlaceId,
@@ -10,7 +13,7 @@ import {
 } from "@/data/holbertonyat";
 import { usePhoneBack } from "@/lib/phoneBack";
 import { haptic, prefersReducedMotion } from "@/lib/phoneSettings";
-import { BK, OR, PU, SRC, TU, WH, gamepad, reseed, tables, torn } from "./paper";
+import { BK, COLOR, LA, OR, PU, TU, WH, gamepad, reseed, tables, torn } from "./paper";
 import "./yat.css";
 
 /** Everything a board can open. All three apps open the same sheets. */
@@ -28,6 +31,33 @@ export const photoTarget = (id: YatPhotoId): Target => ({
   kind: "photo",
   index: PHOTOS.findIndex((item) => item.id === id),
 });
+export const cardTarget = (text: string): Target => ({
+  kind: "card",
+  index: CARDS.findIndex((item) => item.text === text),
+});
+/** The name of a piece in `LINKS`. */
+const keyOf = (target: Target): string => {
+  switch (target.kind) {
+    case "word":
+      return `word:${WORDS[target.index]?.word}`;
+    case "card":
+      return `card:${CARDS[target.index]?.text}`;
+    case "photo":
+      return `photo:${PHOTOS[target.index]?.id}`;
+    case "place":
+      return `place:${target.id}`;
+    default:
+      return "serb";
+  }
+};
+export const fromKey = (key: string): Target => {
+  const name = key.slice(key.indexOf(":") + 1);
+  if (key.startsWith("word:")) return wordTarget(name);
+  if (key.startsWith("card:")) return cardTarget(name);
+  if (key.startsWith("photo:")) return photoTarget(name as YatPhotoId);
+  if (key.startsWith("place:")) return { kind: "place", id: name as PlaceId };
+  return { kind: "serb" };
+};
 export const SECTION = { words: "وش يقولون؟", cards: "عادي ولا مو عادي؟", serb: "كيف طلع سرب؟" };
 
 /** Static artwork from `paper.ts`, placed on the board. */
@@ -204,7 +234,11 @@ const Body = ({ children }: { children: ReactNode }) => (
 );
 
 /* ───────── Sheets ───────── */
-function WordSheet({ index, go }: { index: number; go: (index: number) => void }) {
+interface Linked {
+  /** The scrap that leads to another piece. */
+  link: ReactNode;
+}
+function WordSheet({ index, go, link }: Linked & { index: number; go: (index: number) => void }) {
   const item = WORDS[index] ?? WORDS[0]!;
   return (
     <>
@@ -221,6 +255,7 @@ function WordSheet({ index, go }: { index: number; go: (index: number) => void }
         «{item.heard}»
       </Strip>
       <Body>{item.meaning}</Body>
+      {link}
       <div className="mt-2 flex flex-wrap justify-center gap-x-2 gap-y-2.5">
         {WORDS.map(({ word }, i) => (
           <Strip
@@ -244,7 +279,8 @@ function CardSheet({
   index,
   guess,
   onGuess,
-}: {
+  link,
+}: Linked & {
   index: number;
   guess: boolean | null;
   onGuess: (normal: boolean) => void;
@@ -254,9 +290,9 @@ function CardSheet({
     return (
       <div className="m-auto flex flex-col items-center gap-6">
         <Strip bg={BK} fg={WH} size={40} rotate={-3} display>
-          خلصت البطاقات
+          {CARDS_END.title}
         </Strip>
-        <Body>صار لك موقف وما تدري هو عادي؟ اسأل اللي جنبك.</Body>
+        <Body>{CARDS_END.text}</Body>
       </div>
     );
   return (
@@ -280,10 +316,13 @@ function CardSheet({
           </Strip>
         </div>
       ) : (
-        <div role="status" className="yat-answer" style={{ background: card.normal ? TU : OR }}>
-          <p className="L text-[76px] leading-[1.1]">{card.normal ? "عادي" : "مو عادي"}</p>
-          <p className="P text-[20px] leading-relaxed">{card.why}</p>
-        </div>
+        <>
+          <div role="status" className="yat-answer" style={{ background: card.normal ? TU : OR }}>
+            <p className="L text-[76px] leading-[1.25]">{card.normal ? "عادي" : "مو عادي"}</p>
+            <p className="P text-[20px] leading-relaxed text-balance">{card.why}</p>
+          </div>
+          {link}
+        </>
       )}
     </>
   );
@@ -309,7 +348,7 @@ const PLACE_ART: Record<PlaceId, { html: string; viewBox: string }> = {
   rest: { html: gamepad(), viewBox: "-110 -65 220 140" },
 };
 /** The scene already shows the place above its text, so `plain` leaves the drawing out. */
-function PlaceSheet({ id, plain }: { id: PlaceId; plain: boolean }) {
+function PlaceSheet({ id, plain, link }: Linked & { id: PlaceId; plain: boolean }) {
   return (
     <>
       <Strip bg={PU} fg={WH} size={68} rotate={-3} display>
@@ -319,24 +358,27 @@ function PlaceSheet({ id, plain }: { id: PlaceId; plain: boolean }) {
         <Art {...PLACE_ART[id]} className="w-full max-w-[310px] shrink-0 overflow-visible" />
       )}
       <Body>{PLACES[id].text}</Body>
+      {link}
     </>
   );
 }
-function PhotoSheet({ index }: { index: number }) {
-  const { id, caption } = PHOTOS[index] ?? PHOTOS[0];
+function PhotoSheet({ index, link }: Linked & { index: number }) {
+  const { id, caption, line } = PHOTOS[index] ?? PHOTOS[0];
   return (
-    <div className="m-auto flex flex-col items-center">
+    <div className="m-auto flex flex-col items-center gap-4">
       <img
-        src={SRC[id]}
+        src={COLOR[id]}
         alt={caption}
         draggable={false}
-        className="max-h-[470px] -rotate-1 border-[7px] border-white object-contain shadow-lg"
+        className="max-h-[430px] -rotate-1 border-[7px] border-white object-contain shadow-lg"
       />
-      <div className="-mt-4">
+      <div className="-mt-8">
         <Strip bg={OR} fg={BK} size={20} rotate={-2}>
           {caption}
         </Strip>
       </div>
+      <Body>{line}</Body>
+      {link}
     </div>
   );
 }
@@ -345,7 +387,7 @@ const PAPER_EDGE =
 
 /** One sheet for every kind of content. `motion` is how the app brings it in. */
 export function Sheet({
-  target,
+  target: first,
   motion,
   from,
   closeLabel,
@@ -358,17 +400,37 @@ export function Sheet({
   closeLabel: string;
   onClose: () => void;
 }) {
-  const [index, setIndex] = useState("index" in target ? target.index : 0);
+  const [target, setTarget] = useState(first);
+  const index = "index" in target ? target.index : 0;
   const [guess, setGuess] = useState<boolean | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   usePhoneBack(onClose);
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0;
-  }, [index]);
+  }, [target]);
   const go = (next: number) => {
     setGuess(null);
-    setIndex(next);
+    if ("index" in target) setTarget({ ...target, index: next });
   };
+  const way = LINKS[keyOf(target)];
+  const link = way && (
+    <div className="my-1">
+      <Strip
+        bg={LA}
+        fg={BK}
+        size={18}
+        rotate={1.5}
+        onClick={() => {
+          const to = fromKey(way.to);
+          setTarget(to);
+          // A card reached this way is the answer to the scrap, so it opens already answered.
+          setGuess(to.kind === "card" ? (CARDS[to.index]?.normal ?? null) : null);
+        }}
+      >
+        {way.label} <span aria-hidden="true">←</span>
+      </Strip>
+    </div>
+  );
   const next = (() => {
     switch (target.kind) {
       case "word":
@@ -403,18 +465,24 @@ export function Sheet({
           <path d={PAPER_EDGE} fill={WH} />
         </svg>
         <div className="yat-sheet-scroll" ref={scroll}>
-          {target.kind === "word" && <WordSheet index={index} go={go} />}
-          {target.kind === "card" && <CardSheet index={index} guess={guess} onGuess={setGuess} />}
+          {target.kind === "word" && <WordSheet index={index} go={go} link={link} />}
+          {target.kind === "card" && (
+            <CardSheet index={index} guess={guess} onGuess={setGuess} link={link} />
+          )}
           {target.kind === "serb" && (
             <>
               <Strip bg={TU} fg={BK} size={42} rotate={-2} display>
                 {SECTION.serb}
               </Strip>
               <SerbLines />
+              <Body>{SERB_END}</Body>
+              {link}
             </>
           )}
-          {target.kind === "place" && <PlaceSheet id={target.id} plain={motion === "rise"} />}
-          {target.kind === "photo" && <PhotoSheet index={index} />}
+          {target.kind === "place" && (
+            <PlaceSheet id={target.id} plain={motion === "rise" && target === first} link={link} />
+          )}
+          {target.kind === "photo" && <PhotoSheet index={index} link={link} />}
         </div>
       </div>
       <div className="yat-sheet-bar">
