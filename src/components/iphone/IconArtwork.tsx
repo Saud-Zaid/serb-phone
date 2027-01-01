@@ -18,6 +18,7 @@ const backgroundTokens: Record<string, readonly [string, string]> = {
   music: ["music-top", "music-base"],
   clock: ["ink", "ink"],
   card: ["butter-top", "butter-base"],
+  holbertonyat: ["yat-top", "yat-base"],
   battery: ["ink", "ink"],
 };
 const PHOTO_ICONS = import.meta.glob("../../assets/ios-icons/*.webp", {
@@ -323,6 +324,30 @@ export function IconArtwork({ id, clock }: { id: string; clock?: RiyadhClockDisp
             <path d="M40 27l7-7v16l-7 7Z" fill={color("butter-side")} />
             <path d="M15 27 24 20h23l-7 7Z" fill={color("butter-face")} />
             <path d="M24 27v16" stroke={color("butter-cut")} strokeWidth="2" />
+          </>
+        )}
+        {id === "holbertonyat" && (
+          <>
+            <path
+              d="M17 11h27a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7v6l-8-6H17a7 7 0 0 1-7-7V18a7 7 0 0 1 7-7Z"
+              fill={PAPER}
+            />
+            <circle cx="21" cy="23" r="2.6" fill={color("yat-base")} />
+            <circle cx="30.5" cy="23" r="2.6" fill={color("yat-base")} />
+            <circle cx="40" cy="23" r="2.6" fill={color("yat-base")} />
+            <path
+              d="M15 33h17a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6H21l-7 5v-5.2A6 6 0 0 1 9 43v-4a6 6 0 0 1 6-6Z"
+              fill={color("yat-reply")}
+              stroke={color("yat-base")}
+              strokeWidth="2.4"
+            />
+            <path
+              d="M17 41q6.5 5 13 0"
+              fill="none"
+              stroke={color("yat-base")}
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
           </>
         )}
         {id === "music" && (

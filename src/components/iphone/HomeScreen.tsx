@@ -183,6 +183,8 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
             )}
             <div className="home-icon-grid grid grid-cols-4 gap-x-3 gap-y-5">
               {finished && renderSystemApp({ id: "card", label: APP_META.card.label })}
+              {finished &&
+                renderSystemApp({ id: "holbertonyat", label: APP_META.holbertonyat.label })}
               {firstPageActive.map(renderActiveApp)}
               {firstPageSystem.map(renderSystemApp)}
             </div>

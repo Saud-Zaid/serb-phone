@@ -7,6 +7,7 @@ vi.mock("@/lib/ringtone", () => ({ startRingtone: vi.fn(), stopRingtone: vi.fn()
 import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
 import { player } from "@/components/apps/system/MusicApp";
+import { CARDS, WORDS } from "@/data/holbertonyat";
 import { PLAYLISTS } from "@/data/phoneContent";
 import rawData from "@/data/lost-phone-data.json";
 import { resetFileExperience } from "@/lib/fileExperience";
@@ -285,6 +286,28 @@ describe("The card", () => {
     expect(screen.queryByTestId("end-card")).not.toBeInTheDocument();
     tap("الزبدة");
     expect(screen.getByTestId("end-card")).toBeInTheDocument();
+  });
+  it("brings «هولبيرتونيات» after the story only: words open, cards answer to the end", () => {
+    start({ step: "week" });
+    expect(screen.queryByTestId("home-app-holbertonyat")).not.toBeInTheDocument();
+    cleanup();
+    start({ step: "done" });
+    tap("تمام");
+    fireEvent.click(screen.getByTestId("home-app-holbertonyat"));
+    const app = screen.getByTestId("holbertonyat-app");
+    for (const { word, meaning } of WORDS) {
+      expect(app).not.toHaveTextContent(meaning);
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${word}`) }));
+      expect(app).toHaveTextContent(meaning);
+    }
+    fireEvent.click(screen.getByRole("tab", { name: "عادي ولا مو عادي؟" }));
+    for (const { text, normal, why } of CARDS) {
+      expect(screen.getByTestId("yat-card")).toHaveTextContent(text);
+      tap("عادي");
+      expect(screen.getByRole("status")).toHaveTextContent(`${normal ? "عادي" : "مو عادي"}${why}`);
+      tap(/^(اللي بعدها|خلصنا)$/);
+    }
+    expect(app).toHaveTextContent("خلصت البطاقات");
   });
   it("starts over on «العب من جديد»", () => {
     start({ step: "done" });

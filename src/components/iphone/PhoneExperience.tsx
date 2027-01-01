@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Layers, Lock, SquarePen } from "lucide-react";
 import { DiscordApp } from "@/components/apps/DiscordApp";
 import { FilesApp } from "@/components/apps/FilesApp";
+import { HolbertonyatApp } from "@/components/apps/HolbertonyatApp";
 import { NotesApp } from "@/components/apps/NotesApp";
 import { PhotosApp } from "@/components/apps/PhotosApp";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
@@ -269,6 +270,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
   };
   const replay = () => {
     resetFileExperience();
+    // It opens after the story, so the switcher must not offer it during a new one.
+    setRecentApps((prev) => prev.filter((id) => id !== "holbertonyat"));
     setCardOpen(false);
     cancelAppMotion();
     setShowSwitcher(false);
@@ -369,6 +372,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
         return <MusicApp focus={focus} onOpenApp={openApp} />;
       case "search":
         return <SearchApp focus={focus} onOpenApp={openApp} />;
+      case "holbertonyat":
+        return <HolbertonyatApp />;
       case "files":
         return (
           <FilesApp

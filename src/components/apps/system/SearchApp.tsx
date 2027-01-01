@@ -29,7 +29,7 @@ interface Hit {
   haystack: string;
 }
 const SEARCHABLE_APPS = (Object.keys(APP_META) as AppId[]).filter(
-  (id) => id !== "search" && id !== "card",
+  (id) => id !== "search" && id !== "card" && id !== "holbertonyat",
 );
 const icon = (Icon: typeof Mail, cls: string) => (
   <span

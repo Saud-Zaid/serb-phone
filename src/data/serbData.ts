@@ -385,4 +385,5 @@ export const APP_META: Record<AppId, { label: string }> = {
   music: { label: "الموسيقى" },
   search: { label: "بحث" },
   card: { label: "الزبدة" },
+  holbertonyat: { label: "هولبيرتونيات" },
 };

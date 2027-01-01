@@ -16,7 +16,8 @@ export type SystemAppId =
   | "messages"
   | "music"
   | "search"
-  | "card";
+  | "card"
+  | "holbertonyat";
 export type AppId = CoreAppId | SystemAppId;
 
 export type TeamMemberId = string;
