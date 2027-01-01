@@ -15,6 +15,7 @@ import {
 import { PLAYLISTS, type Playlist, type Track } from "@/data/phoneContent";
 import { arabicDigits } from "@/lib/messageTime";
 import { createPhoneStore } from "@/lib/phoneStore";
+import { getWhatsAppSession, subscribeWhatsAppSession } from "@/lib/whatsappSession";
 import {
   AppScreen,
   LargeTitle,
@@ -136,6 +137,10 @@ function toggle() {
   else startSynth(t, s.volume);
   player.set({ playing: !s.playing });
 }
+// A ringing call pauses the music, like iOS. It does not resume by itself.
+subscribeWhatsAppSession(() => {
+  if (getWhatsAppSession().callPhase === "ringing" && player.get().playing) toggle();
+});
 function skip(dir: 1 | -1) {
   const s = player.get();
   const list = listOf(s.playlistId).tracks;

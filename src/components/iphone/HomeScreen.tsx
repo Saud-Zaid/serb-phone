@@ -93,7 +93,7 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
       <SerbWallpaper variant="home" />
       <div
         className="home-page relative z-10 min-h-0 flex-1 overflow-hidden pt-4"
-        style={{ touchAction: "pan-y" }}
+        style={{ touchAction: "none" }}
         onPointerDown={(event) => {
           swipe.current = { x: event.clientX, y: event.clientY, active: false };
           if ((event.target as Element).closest("button")) {
@@ -207,7 +207,7 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
               aria-label={`الصفحة ${index === 0 ? "١" : "٢"}`}
               aria-current={page === index ? "page" : undefined}
               onClick={() => goTo(index)}
-              className={`h-1.5 w-1.5 rounded-full transition-colors ${page === index ? "bg-foreground" : "bg-foreground/35"}`}
+              className={`relative h-1.5 w-1.5 rounded-full transition-colors before:absolute before:-inset-x-1 before:-inset-y-2 ${page === index ? "bg-foreground" : "bg-foreground/35"}`}
             />
           ))}
         </div>
