@@ -1,7 +1,8 @@
+import groupPhoto from "@/assets/tour/coffee.webp";
+import { setOpenChat, whatsappDrafts, whatsappLive } from "@/lib/whatsappDrafts";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Camera,
-  CheckCheck,
   ChevronRight,
   CircleDot,
   Heart,
@@ -19,21 +20,36 @@ import {
 import { Button } from "@/components/ui/button";
 import { LOCK_OWNER } from "@/data/serbData";
 import { sortWhatsAppChats } from "@/lib/whatsappOrder";
-import { arabicDigits, formatMessageTime } from "@/lib/messageTime";
-import { LAMA_CHAT, STORY_DAY, storyChats, useStory } from "@/lib/story";
+import { arabicDigits, formatMessageTime, callWhen } from "@/lib/messageTime";
+import {
+  LAMA_CHAT,
+  NOURA_CHAT,
+  RECEPTION_CHAT,
+  STORY_DAY,
+  shownDay,
+  storyChats,
+  useStory,
+} from "@/lib/story";
 import { usePhoneBack } from "@/lib/phoneBack";
 import { unreadCount } from "@/lib/unread";
-import { CALLER, markChatRead, useWhatsAppSession, withCallMessages } from "@/lib/whatsappSession";
+import {
+  CALLER,
+  callLamaBack,
+  lamaAwaitsCall,
+  markChatRead,
+  useWhatsAppSession,
+  withCallMessages,
+} from "@/lib/whatsappSession";
 import type { ParsedWhatsAppChat, ParsedWhatsAppData, PhoneLaunchTarget } from "@/types/iphone";
 import { WhatsAppMembersView } from "./WhatsAppMembersView";
 import {
   AttachSheet,
   CommunitiesTab,
   NewChatSheet,
+  Ticks,
   UpdatesTab,
   WhatsAppComposer,
   sendWhatsAppMessage,
-  whatsappDrafts,
   withSentMessages,
 } from "./WhatsAppExtras";
 import { CallScreen } from "./system/PhoneApp";
@@ -54,14 +70,21 @@ const SENDER_TONES = [
   "text-ios-green",
   "text-serb-violet",
 ] as const;
+/** The reception group talks at once, so each person there has a colour of their own. */
+const CAST = ["لميس", "نوف", "شهد", "نورة", "فرحانة"];
 function senderToneClass(name: string) {
+  const cast = SENDER_TONES[CAST.indexOf(name)];
+  if (cast) return cast;
   let hash = 0;
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % SENDER_TONES.length;
   return SENDER_TONES[Math.abs(hash)] ?? "text-serb-cyan";
 }
+const TYPING = "يكتب…";
 const AVATAR_SIZE = { xs: "h-7 w-7", md: "h-9 w-9", lg: "h-[52px] w-[52px]" } as const;
 const GLYPH_SIZE = { xs: "h-4 w-4", md: "h-5 w-5", lg: "h-7 w-7" } as const;
 function avatarTone(name: string) {
+  const cast = CAST.indexOf(name);
+  if (cast >= 0) return `wa-tone-${cast}`;
   let hash = 0;
   for (const char of name) hash = (hash * 17 + char.charCodeAt(0)) % 6;
   return `wa-tone-${hash}`;
@@ -71,13 +94,23 @@ function Avatar({
   large = false,
   size,
   name = "",
+  photo,
 }: {
+  photo?: string | undefined;
   group?: boolean;
   large?: boolean;
   size?: keyof typeof AVATAR_SIZE;
   name?: string;
 }) {
   const key = size ?? (large ? "lg" : "md");
+  if (photo)
+    return (
+      <img
+        src={photo}
+        alt=""
+        className={`shrink-0 rounded-full object-cover object-[20%_45%] ${AVATAR_SIZE[key]}`}
+      />
+    );
   return (
     <div
       className={`wa-avatar ${avatarTone(name)} flex shrink-0 items-center justify-center rounded-full ${AVATAR_SIZE[key]}`}
@@ -90,6 +123,7 @@ function Avatar({
     </div>
   );
 }
+const GROUP_PHOTO: Record<string, string> = { [RECEPTION_CHAT]: groupPhoto };
 function Doodles() {
   const id = useId();
   return (
@@ -125,9 +159,14 @@ const TABS = [
 ] as const;
 function listTime(chat: ParsedWhatsAppChat) {
   const day = chat.days[chat.days.length - 1];
-  return day?.label && day.label !== "اليوم"
-    ? arabicDigits(day.label)
-    : formatMessageTime(chat.lastTime);
+  const label = shownDay(day?.label ?? "");
+  return label && label !== "اليوم" ? arabicDigits(label) : formatMessageTime(chat.lastTime);
+}
+
+function unreadLabel(count: number) {
+  if (count === 1) return "رسالة واحدة غير مقروءة";
+  if (count === 2) return "رسالتان غير مقروءتين";
+  return `${arabicDigits(count)} ${count > 10 ? "رسالة" : "رسائل"} غير مقروءة`;
 }
 
 export function WhatsAppApp({
@@ -142,10 +181,15 @@ export function WhatsAppApp({
   const story = useStory();
   const data = given ?? storyChats(story.variant);
   const { sent } = whatsappDrafts.use();
+  const { typing } = whatsappLive.use();
   const chats = sortWhatsAppChats(
     data.chats.map((chat) => withSentMessages(withCallMessages(chat, story), sent)),
   );
   const [calling, setCalling] = useState<string | null>(null);
+  const call = (name: string) => {
+    if (name === CALLER && lamaAwaitsCall()) callLamaBack();
+    else setCalling(name);
+  };
   const [sheet, setSheet] = useState<"attach" | "new" | null>(null);
   const [activeChatId, setActiveChatId] = useState<string | null>(initialChatId ?? null);
   const [showMembers, setShowMembers] = useState(false);
@@ -159,6 +203,7 @@ export function WhatsAppApp({
   const [groupHint, setGroupHint] = useState(true);
   const messageElements = useRef<Map<string, HTMLDivElement>>(new Map());
   const canvas = useRef<HTMLDivElement>(null);
+  const lastDay = useRef<HTMLDivElement>(null);
   const unreadDivider = useRef<HTMLDivElement>(null);
   const preparedVisit = useRef<string | null>(null);
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null;
@@ -171,6 +216,10 @@ export function WhatsAppApp({
       setPinnedIndex(0);
     }
   }, [initialChatId]);
+  useEffect(() => {
+    setOpenChat(activeChatId);
+    return () => setOpenChat(null);
+  }, [activeChatId]);
   useEffect(() => {
     if (!activeChatId) {
       preparedVisit.current = null;
@@ -200,13 +249,16 @@ export function WhatsAppApp({
       if (initialPinned && pinned) {
         messageElements.current.get(pinned.id)?.scrollIntoView?.({ block: "center" });
         setHighlightedMsgId(pinned.id);
+      } else if (onReturn && canvas.current) {
+        // Sent here by the hint: the answer is in the last messages.
+        canvas.current.scrollTop = canvas.current.scrollHeight;
       } else if (
         canvas.current &&
-        activeChat.days.length === 1 &&
-        activeChat.days[0]?.label === STORY_DAY
+        (activeChat.id === RECEPTION_CHAT || activeChat.id === NOURA_CHAT) &&
+        activeChat.days.at(-1)?.label === STORY_DAY
       ) {
-        // The story chats read from their first message.
-        canvas.current.scrollTop = 0;
+        // The story chats read from the first message of the day; older ones are above it.
+        canvas.current.scrollTop = lastDay.current?.offsetTop ?? 0;
       } else if (visitUnread > 0 && unreadDivider.current && canvas.current) {
         const viewport = canvas.current;
         viewport.style.setProperty("--wa-unread-space", "0px");
@@ -228,11 +280,21 @@ export function WhatsAppApp({
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [activeChatId, preparedChat, visitUnread, initialPinned, showMembers, story.callTime]);
+  }, [
+    activeChatId,
+    preparedChat,
+    visitUnread,
+    initialPinned,
+    showMembers,
+    story.callTime,
+    onReturn,
+  ]);
 
   const sentHere = activeChatId ? (sent[activeChatId]?.length ?? 0) : 0;
   useEffect(() => {
-    if (sentHere && canvas.current) canvas.current.scrollTop = canvas.current.scrollHeight;
+    if (!sentHere || !canvas.current) return;
+    canvas.current.style.setProperty("--wa-unread-space", "0px");
+    canvas.current.scrollTop = canvas.current.scrollHeight;
   }, [sentHere]);
   usePhoneBack(
     calling
@@ -275,7 +337,7 @@ export function WhatsAppApp({
             chat={activeChat}
             owner={owner}
             onClose={() => setShowMembers(false)}
-            onCall={() => setCalling(activeChat.name)}
+            onCall={() => call(activeChat.name)}
             onOpenMedia={() => onOpenApp?.({ appId: "photos" })}
           />
           {overlays}
@@ -330,16 +392,29 @@ export function WhatsAppApp({
             }}
             className="flex min-w-0 flex-1 justify-start gap-2.5 text-right"
           >
-            <Avatar group={activeChat.isGroup} name={activeChat.name} />
+            <Avatar
+              group={activeChat.isGroup}
+              name={activeChat.name}
+              photo={GROUP_PHOTO[activeChat.id]}
+            />
             <div className="min-w-0 flex-1">
               {activeChat.name && (
                 <p dir="auto" className="truncate whitespace-pre-line text-[16.5px] font-semibold">
                   {activeChat.name}
                 </p>
               )}
+              {!activeChat.isGroup && typing.includes(activeChat.id) && (
+                <p data-testid="whatsapp-typing" className="text-[12.5px] text-whatsapp-text2">
+                  {TYPING}
+                </p>
+              )}
               {activeChat.isGroup && (
                 <p dir="auto" className="truncate text-[12.5px] text-whatsapp-text2">
-                  {groupHint ? "اضغط هنا لمعلومات المجموعة" : members}
+                  {typing.includes(activeChat.id)
+                    ? TYPING
+                    : groupHint
+                      ? "اضغط هنا لمعلومات المجموعة"
+                      : members}
                 </p>
               )}
             </div>
@@ -349,7 +424,7 @@ export function WhatsAppApp({
               variant="ios"
               size="unstyled"
               aria-label="مكالمة فيديو"
-              onClick={() => setCalling(activeChat.name)}
+              onClick={() => call(activeChat.name)}
             >
               <Video className="h-5 w-5" />
             </Button>
@@ -358,7 +433,7 @@ export function WhatsAppApp({
               size="unstyled"
               aria-label="مكالمة صوتية"
               data-testid="whatsapp-voice-call"
-              onClick={() => setCalling(activeChat.name)}
+              onClick={() => call(activeChat.name)}
             >
               <Phone className="h-5 w-5" />
             </Button>
@@ -397,7 +472,10 @@ export function WhatsAppApp({
             className="no-scrollbar relative h-full overflow-y-auto px-2.5 pt-2 pb-3.5"
           >
             {activeChat.days.map((day, dayIndex) => (
-              <div key={dayIndex}>
+              <div
+                key={dayIndex}
+                ref={dayIndex === activeChat.days.length - 1 ? lastDay : undefined}
+              >
                 {day.label && (
                   <div className="pointer-events-none sticky top-1 z-10 mt-2.5 mb-2 flex justify-center">
                     <span
@@ -405,7 +483,7 @@ export function WhatsAppApp({
                       data-testid="whatsapp-day-separator"
                       className="rounded-[9px] bg-whatsapp-day px-3 py-1 text-[12.5px] font-semibold text-whatsapp-soft-text"
                     >
-                      {arabicDigits(day.label)}
+                      {arabicDigits(shownDay(day.label))}
                     </span>
                   </div>
                 )}
@@ -426,7 +504,7 @@ export function WhatsAppApp({
                         data-testid="whatsapp-missed-call"
                         className="mx-auto my-3 flex w-fit items-center justify-center gap-2 rounded-[9px] bg-whatsapp-day px-3 py-1 text-[12.5px] text-whatsapp-soft-text"
                       >
-                        {story.call === "missed" ? (
+                        {message.text.includes("فائتة") ? (
                           <PhoneMissed className="h-4 w-4 text-ios-red" />
                         ) : (
                           <Phone className="h-4 w-4" />
@@ -444,7 +522,7 @@ export function WhatsAppApp({
                           className="-mx-2.5 my-2.5 flex justify-center bg-foreground/6 py-1.5"
                         >
                           <span dir="auto" className="text-[13px] text-whatsapp-soft-text">
-                            {`${arabicDigits(visitUnread)} ${visitUnread === 1 || visitUnread > 10 ? "رسالة" : "رسائل"} غير مقروءة`}
+                            {unreadLabel(visitUnread)}
                           </span>
                         </div>
                       )}
@@ -491,9 +569,7 @@ export function WhatsAppApp({
                                   {formatMessageTime(message.t)}
                                 </time>
                               )}
-                              {outgoing && (
-                                <CheckCheck className="h-3.5 w-3.5 text-whatsapp-read" />
-                              )}
+                              {outgoing && <Ticks id={message.id} className="h-3.5 w-3.5" />}
                             </div>
                           )}
                         </div>
@@ -543,6 +619,10 @@ export function WhatsAppApp({
   const totalUnread = chats.reduce((sum, chat) => sum + unreadCount(chat, owner), 0);
   const settings = tab === "الإعدادات";
   const calls = tab === "المكالمات";
+  const callRows = [
+    ...(story.calledBack ? ["صادرة"] : []),
+    ...(story.call ? [story.call === "missed" ? "فائتة" : "واردة"] : []),
+  ];
   const updates = tab === "التحديثات";
   const communities = tab === "المجتمعات";
   const chatList = !settings && !calls && !updates && !communities;
@@ -653,8 +733,14 @@ export function WhatsAppApp({
           </div>
         ) : calls ? (
           <>
-            {story.call && (
+            {callRows.length === 0 && (
+              <p className="px-8 py-16 text-center text-[15px] text-muted-foreground">
+                ما فيه مكالمات حديثة
+              </p>
+            )}
+            {callRows.map((kind) => (
               <Button
+                key={kind}
                 variant="ios"
                 size="unstyled"
                 onClick={() => setActiveChatId(LAMA_CHAT)}
@@ -664,20 +750,24 @@ export function WhatsAppApp({
                 <div className="min-w-0 flex-1">
                   <p
                     dir="auto"
-                    className={`font-semibold ${story.call === "missed" ? "text-ios-red" : ""}`}
+                    className={`font-semibold ${kind === "فائتة" ? "text-ios-red" : ""}`}
                   >
                     {CALLER}
                   </p>
                   <div className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
-                    <PhoneMissed className="h-3.5 w-3.5" />
-                    <span>{story.call === "missed" ? "فائتة" : "واردة"}</span>
+                    {kind === "فائتة" ? (
+                      <PhoneMissed className="h-3.5 w-3.5" />
+                    ) : (
+                      <Phone className="h-3.5 w-3.5" />
+                    )}
+                    <span>{kind}</span>
                   </div>
                 </div>
                 <time dir="auto" className="text-[12px] text-muted-foreground">
-                  {formatMessageTime(story.callTime)}
+                  {callWhen(story.callDay, story.callTime)}
                 </time>
               </Button>
-            )}
+            ))}
           </>
         ) : (
           filtered.map((chat) => {
@@ -701,7 +791,7 @@ export function WhatsAppApp({
                 }}
                 className="flex w-full items-start justify-start gap-3 rounded-none px-4 pt-2.5 text-right active:bg-whatsapp-field"
               >
-                <Avatar group={chat.isGroup} large name={chat.name} />
+                <Avatar group={chat.isGroup} large name={chat.name} photo={GROUP_PHOTO[chat.id]} />
                 <div className="min-w-0 flex-1 border-b-[0.5px] border-whatsapp-sep pb-[11px]">
                   <div className="flex items-baseline justify-between gap-2">
                     {chat.name && (
@@ -721,15 +811,25 @@ export function WhatsAppApp({
                   <div className="mt-0.5 flex items-start justify-between gap-2.5">
                     <div className="flex min-w-0 items-start gap-1">
                       {outgoing && !chat.isGroup && (
-                        <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-whatsapp-read" />
+                        <Ticks
+                          key={last?.id}
+                          id={last?.id ?? ""}
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                        />
                       )}
                       {(chat.previewText || sent[chat.id]?.length) && (
                         <p
                           dir="auto"
                           className="line-clamp-2 whitespace-pre-line break-words text-[15px] leading-[1.32] text-whatsapp-text2"
                         >
-                          {prefix}
-                          {sent[chat.id]?.length ? last?.text : chat.previewText}
+                          {typing.includes(chat.id) ? (
+                            <span className="text-whatsapp-green">{TYPING}</span>
+                          ) : (
+                            <>
+                              {prefix}
+                              {sent[chat.id]?.length ? last?.text : chat.previewText}
+                            </>
+                          )}
                         </p>
                       )}
                     </div>

@@ -1,3 +1,4 @@
+import { usePhoneBack } from "@/lib/phoneBack";
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -114,6 +115,9 @@ export function DiscordApp({
   const [fileOpened, setFileOpened] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showChat, setShowChat] = useState(true);
+  // The app opens on a channel, so back closes only a channel the visitor picked.
+  const [picked, setPicked] = useState(false);
+  usePhoneBack(showChat && picked ? () => setShowChat(false) : null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [muted, setMuted] = useState(false);
   const [deafened, setDeafened] = useState(false);
@@ -159,6 +163,7 @@ export function DiscordApp({
     }
     if (!activeServer) return;
     setShowChat(true);
+    setPicked(true);
     onSelectRoute?.({ server: activeServer.id, channel: channel.id });
   };
   const handleCopyInvite = async (url: string) => {

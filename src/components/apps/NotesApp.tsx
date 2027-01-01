@@ -1,3 +1,4 @@
+import { usePhoneBack } from "@/lib/phoneBack";
 import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { ChevronLeft, ChevronRight, Folder, Search, SquarePen, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export function NotesApp({ notes = NOTES_DATA, initialNoteTitle, ref }: NotesApp
     [notes],
   );
   const closeNote = useCallback(() => setSelectedId(null), []);
+  usePhoneBack(selectedId === null ? null : closeNote);
   useImperativeHandle(ref, () => ({ openNoteByTitle, closeNote }), [openNoteByTitle, closeNote]);
   useEffect(() => {
     if (initialNoteTitle !== undefined) setSelectedId(findNoteIdByTitle(notes, initialNoteTitle));

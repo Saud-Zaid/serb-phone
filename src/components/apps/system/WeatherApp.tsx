@@ -145,7 +145,7 @@ function viewOf(
 function advice(view: WeatherView) {
   if (view.kind === "rain" || view.kind === "drizzle" || view.kind === "storm")
     return "فيه مطر اليوم… خذ مظلة ☔";
-  if (view.kind === "wind") return "رياح نشطة اليوم… انتبه لأوراق الفعالية 📄";
+  if (view.kind === "wind") return "رياح نشطة اليوم… انتبه لأوراقك 📄";
   if (view.kind === "fog") return "ضباب… انتبه وأنت تسوق 🚗";
   if (view.low <= 10) return "الجو بارد الليلة… لا تنسى جاكيتك 🧥";
   return "جو مناسب لسيشن خارجي اليوم 🐝";

@@ -78,7 +78,7 @@ describe("Notes and Photos JSON rendering fidelity", () => {
     expect(screen.getByTestId("note-detail-body").textContent).toBe(expectedBody);
   });
 
-  it("maps PHOTO_2 (two consecutive Faisal tiles, prize first) and PHOTO_3 (Saud), maps PHOTO_1 (two meeting tiles) and PHOTO_5, hides caption_for_designers, supports swipe and openPhoto(index)", () => {
+  it("maps PHOTO_2 (Faisal's certificate) and PHOTO_3 (Saud), maps PHOTO_1 (two meeting tiles) and PHOTO_5, hides caption_for_designers, supports swipe and openPhoto(index)", () => {
     const fixture = {
       photos: [
         {
@@ -97,13 +97,11 @@ describe("Notes and Photos JSON rendering fidelity", () => {
     const photosRef = createRef<PhotosAppHandle>();
     render(<PhotosApp ref={photosRef} photos={parsed.photos} />);
 
-    // PHOTO_2 expands to 2 consecutive tiles (prize first), followed by PHOTO_3
     const tiles = screen.getAllByTestId(/^photo-tile-/);
-    expect(tiles).toHaveLength(6);
+    expect(tiles).toHaveLength(5);
     expect(tiles.map((t) => t.getAttribute("data-photo-file"))).toEqual([
       "PHOTO_1",
       "PHOTO_1",
-      "PHOTO_2",
       "PHOTO_2",
       "PHOTO_3",
       "PHOTO_5",
@@ -112,7 +110,6 @@ describe("Notes and Photos JSON rendering fidelity", () => {
       PHOTO_ASSET_MAP["PHOTO_1"]?.[0],
       PHOTO_ASSET_MAP["PHOTO_1"]?.[1],
       PHOTO_ASSET_MAP["PHOTO_2"]?.[0],
-      PHOTO_ASSET_MAP["PHOTO_2"]?.[1],
       PHOTO_ASSET_MAP["PHOTO_3"]?.[0],
       PHOTO_ASSET_MAP["PHOTO_5"]?.[0],
     ]);
@@ -120,7 +117,7 @@ describe("Notes and Photos JSON rendering fidelity", () => {
     expect(document.body.textContent).not.toContain("Riyadh");
     expect(document.body.textContent).not.toContain("2026-01-01");
 
-    // Expose openPhoto(0) -> opens full-screen viewer at first PHOTO_2 tile (Tuwaiqthon prize)
+    // Expose openPhoto(0) -> opens the full-screen viewer at PHOTO_2
     act(() => {
       photosRef.current?.openPhoto(2);
     });
@@ -130,13 +127,8 @@ describe("Notes and Photos JSON rendering fidelity", () => {
     );
     expect(document.body.textContent).not.toContain("INTERNAL_CAPTION");
 
-    // Swipe left (dx < -45) advances to second PHOTO_2 tile (Patent post), then PHOTO_3 (Latency talk)
+    // Swipe left (dx < -45) advances to PHOTO_3
     const stage = screen.getByTestId("photo-viewer-stage");
-    fireEvent.touchStart(stage, { touches: [{ clientX: 250 }] });
-    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 150 }] });
-    expect(screen.getByTestId("photo-viewer-img").getAttribute("src")).toBe(
-      PHOTO_ASSET_MAP["PHOTO_2"]?.[1],
-    );
     fireEvent.touchStart(stage, { touches: [{ clientX: 250 }] });
     fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 150 }] });
     expect(screen.getByTestId("photo-viewer-img").getAttribute("src")).toBe(

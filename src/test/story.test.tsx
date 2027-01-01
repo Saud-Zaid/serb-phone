@@ -10,12 +10,14 @@ import { player } from "@/components/apps/system/MusicApp";
 import { PLAYLISTS } from "@/data/phoneContent";
 import rawData from "@/data/lost-phone-data.json";
 import { resetFileExperience } from "@/lib/fileExperience";
+import { whatsappDrafts, whatsappLive } from "@/lib/whatsappDrafts";
 import { stopRingtone } from "@/lib/ringtone";
 import {
   codeFor,
   getStory,
   reloadStory,
   setStory,
+  shownDay,
   storyChats,
   storyTimesHidden,
   wrongCodeMessage,
@@ -35,6 +37,10 @@ const tap = (name: string | RegExp) =>
   fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!);
 const type = (digits: string) => {
   for (const digit of digits) fireEvent.click(screen.getByRole("button", { name: digit }));
+};
+const send = (text: string) => {
+  fireEvent.change(screen.getByTestId("whatsapp-input"), { target: { value: text } });
+  fireEvent.click(screen.getByTestId("whatsapp-send"));
 };
 const unlock = () => {
   fireEvent.click(screen.getAllByRole("button", { name: "فتح الشاشة" })[0]!);
@@ -162,6 +168,24 @@ describe("Lama's call", () => {
     tap("اتصل على لمى");
     advance(12000);
     expect(screen.getByRole("button", { name: "لقيت الجوال" })).toBeInTheDocument();
+    tap("إنهاء المكالمة");
+    expect(getStory()).toMatchObject({ step: "choice", call: "missed", calledBack: true });
+    expect(
+      withCallMessages(lama)
+        .days.at(-1)
+        ?.messages.map((m) => m.id),
+    ).toEqual(["lama-call", "lama-message", "lama-returned"]);
+  });
+  it("can be called back from her chat too, and only while she is waiting", () => {
+    start({ step: "choice", call: "missed", callTime: "10:00", callDay: "2027-01-04" });
+    cleanup();
+    render(<WhatsAppApp initialChatId="lama" />);
+    fireEvent.click(screen.getByTestId("whatsapp-voice-call"));
+    expect(getWhatsAppSession().callPhase).toBe("talking");
+    act(() => resetWhatsAppSession());
+    act(() => setStory({ calledBack: true }));
+    fireEvent.click(screen.getByTestId("whatsapp-voice-call"));
+    expect(getWhatsAppSession().callPhase).toBe("idle");
   });
   it("does not ring twice once it has ended", () => {
     ring();
@@ -260,6 +284,14 @@ describe("The card", () => {
     expect(getStory().step).toBe("code");
     expect(screen.getByTestId("lock-title")).toBeInTheDocument();
   });
+  it("starts over without what the last visitor wrote, even an answer on its way", () => {
+    render(<WhatsAppApp initialChatId="mom" />);
+    send("هلا");
+    act(() => resetFileExperience());
+    advance(5000);
+    expect(whatsappDrafts.get().sent).toEqual({});
+    expect(whatsappLive.get().incoming).toBeNull();
+  });
 });
 
 describe("Getting lost", () => {
@@ -291,6 +323,21 @@ describe("Getting lost", () => {
     back();
     expect(screen.queryByTestId("lock-title")).not.toBeInTheDocument();
   });
+  it.each([
+    ["الملاحظات", () => screen.getByText("أدوات جربتها هالشهر 🧪"), "note-detail-body"],
+    ["الصور", () => screen.getAllByTestId(/^photo-tile-/)[0]!, "photo-viewer"],
+  ] as const)("goes back inside %s before closing it", (app, item, opened) => {
+    render(<SerbPhoneExperience />);
+    unlock();
+    tap(app);
+    advance(600);
+    fireEvent.click(item());
+    expect(screen.getByTestId(opened)).toBeInTheDocument();
+    act(() => void window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    advance(600);
+    expect(screen.queryByTestId(opened)).not.toBeInTheDocument();
+    expect(item()).toBeInTheDocument();
+  });
   it("answers what the visitor writes once per chat", () => {
     render(<WhatsAppApp initialChatId="noura" />);
     for (const text of ["هلا", "مين"]) {
@@ -299,6 +346,40 @@ describe("Getting lost", () => {
       advance(3000);
     }
     expect(screen.getAllByText("سعود؟ وش فيك اليوم 👀")).toHaveLength(1);
+  });
+});
+
+describe("Chats that behave like a phone", () => {
+  it("shows typing, then the answer; mom answers a found phone her own way", () => {
+    render(<WhatsAppApp initialChatId="mom" />);
+    send("لقيت الجوال");
+    advance(1500);
+    expect(screen.getByTestId("whatsapp-typing")).toBeInTheDocument();
+    advance(1500);
+    expect(screen.queryByTestId("whatsapp-typing")).not.toBeInTheDocument();
+    expect(screen.getByText("مين معي؟ وين سعود؟")).toBeInTheDocument();
+  });
+  it("drops a banner and counts the answer when its chat is closed", () => {
+    render(<SerbPhoneExperience />);
+    unlock();
+    tap("WhatsApp");
+    advance(600);
+    fireEvent.click(screen.getByTestId("whatsapp-chat-row-courier"));
+    send("هلا");
+    tap("العودة للمحادثات");
+    advance(3000);
+    expect(screen.getByTestId("file-notification").textContent).toContain("معك المندوب");
+    expect(screen.getByTestId("whatsapp-unread-courier").textContent).toBe("١");
+    fireEvent.click(screen.getByTestId("whatsapp-chat-row-courier"));
+    tap("العودة للمحادثات");
+    expect(screen.queryByTestId("whatsapp-unread-courier")).not.toBeInTheDocument();
+  });
+  it("calls the story's days today and yesterday only while they are", () => {
+    expect(shownDay("الاثنين 4 يناير")).toBe("اليوم");
+    expect(shownDay("الأحد 3 يناير")).toBe("أمس");
+    vi.setSystemTime(new Date("2027-01-07T10:00:00+03:00"));
+    expect(shownDay("الاثنين 4 يناير")).toBe("الاثنين 4 يناير");
+    expect(shownDay("الأحد 3 يناير")).toBe("الأحد 3 يناير");
   });
 });
 

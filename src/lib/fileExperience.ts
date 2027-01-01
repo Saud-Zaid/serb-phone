@@ -1,5 +1,6 @@
 import rawData from "@/data/lost-phone-data.json";
 import { getStory, isFileUnlocked, restartStory } from "./story";
+import { resetWhatsAppDrafts } from "./whatsappDrafts";
 import { resetWhatsAppSession } from "./whatsappSession";
 
 export interface FileLink {
@@ -35,5 +36,6 @@ export const isFileOpened = () => typeof window !== "undefined" && isFileUnlocke
 /** Start the phone over, as `?reset=1` and «العب من جديد» do. */
 export function resetFileExperience() {
   resetWhatsAppSession();
+  resetWhatsAppDrafts();
   restartStory();
 }

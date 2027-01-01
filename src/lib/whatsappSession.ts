@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { ParsedWhatsAppChat } from "@/types/iphone";
-import { currentRiyadhMessageTime } from "./messageTime";
+import { currentRiyadhMessageTime, riyadhToday, visitDayLabel } from "./messageTime";
 import { startRingtone, stopRingtone } from "./ringtone";
 import { LAMA_CHAT, getStory, setStory, type StoryState } from "./story";
 
@@ -104,25 +104,40 @@ export function acceptLamaCall() {
   stopRinging();
   update({ callPhase: "talking" });
 }
-/** «اتصل على لمى» after a missed call: she picks up at once. */
+/** She is waiting for it: after a missed call, and before the visitor has opened the file. */
+export const lamaAwaitsCall = ({ step, call, calledBack } = getStory()) =>
+  step === "choice" && call === "missed" && !calledBack;
+/** «اتصل على لمى», from the file, her chat or the Phone app: she picks up at once. */
 export function callLamaBack() {
-  if (state.callPhase === "idle") update({ callPhase: "talking" });
+  if (state.callPhase === "idle" && lamaAwaitsCall()) update({ callPhase: "talking" });
 }
 export function missLamaCall() {
   if (state.callPhase !== "ringing") return;
   stopRinging();
-  setStory({ step: "choice", call: "missed", callTime: currentRiyadhMessageTime() });
+  setStory({
+    step: "choice",
+    call: "missed",
+    callTime: currentRiyadhMessageTime(),
+    callDay: riyadhToday(),
+  });
   update({ callPhase: "idle", readChats: state.readChats.filter((id) => id !== LAMA_CHAT) });
   saveReadChats();
 }
 export function endLamaCall() {
   if (state.callPhase !== "talking") return;
-  setStory({ step: "choice", call: "answered", callTime: currentRiyadhMessageTime() });
+  if (lamaAwaitsCall()) setStory({ calledBack: true });
+  else
+    setStory({
+      step: "choice",
+      call: "answered",
+      callTime: currentRiyadhMessageTime(),
+      callDay: riyadhToday(),
+    });
   update({ callPhase: "idle" });
 }
 export function withCallMessages(
   chat: ParsedWhatsAppChat,
-  story: Pick<StoryState, "call" | "callTime"> = getStory(),
+  story: Pick<StoryState, "call" | "callTime" | "callDay" | "calledBack"> = getStory(),
 ): ParsedWhatsAppChat {
   if (!story.call || chat.id !== LAMA_CHAT) return chat;
   const t = story.callTime;
@@ -137,11 +152,14 @@ export function withCallMessages(
       system: true,
     },
     ...(missed ? [{ id: "lama-message", from: CALLER, text: MISSED_TEXT, t, pinned: false }] : []),
+    ...(story.calledBack
+      ? [{ id: "lama-returned", from: "", text: "مكالمة صوتية", t, pinned: false, system: true }]
+      : []),
   ];
   return {
     ...chat,
-    days: [...chat.days, { label: "اليوم", messages }],
-    ...(missed ? { previewText: MISSED_TEXT } : {}),
+    days: [...chat.days, { label: visitDayLabel(story.callDay), messages }],
+    previewText: missed ? MISSED_TEXT : "مكالمة صوتية",
     lastTime: t,
   };
 }

@@ -1,3 +1,4 @@
+import { usePhoneBack } from "@/lib/phoneBack";
 import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -70,6 +71,7 @@ export function NavBar({
   trailing?: ReactNode | undefined;
   tone?: string | undefined;
 }) {
+  usePhoneBack(onBack ?? null);
   return (
     <header className="grid min-h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3">
       <div className="justify-self-start">

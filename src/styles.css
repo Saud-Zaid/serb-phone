@@ -1024,7 +1024,7 @@
   .lock-clock { font-size: 76px; margin-top: 0; }
   .lock-date { font-size: 18px; margin-top: 4px; }
   .lost-mode-card { margin-top: 6px; padding-top: 7px; padding-bottom: 7px; }
-  .lock-notification { min-height: 58px; padding-top: 7px; padding-bottom: 7px; }
+  .lock-notification:not(.lock-notification-small) { min-height: 58px; padding-top: 7px; padding-bottom: 7px; }
   .lock-logo-gap { height: 13%; }
   [data-wallpaper="lock"] { background-position: center calc(100% + 4cqh); }
 }

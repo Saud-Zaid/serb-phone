@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Phone, PhoneOff } from "lucide-react";
+import { MicOff, Phone, PhoneOff, Volume2 } from "lucide-react";
+import { arabicDigits } from "@/lib/messageTime";
 import { Button } from "@/components/ui/button";
 import { SerbWallpaper } from "@/components/iphone/SerbWallpaper";
 import {
@@ -39,6 +40,35 @@ function RoundButton({
         {children}
       </span>
       <span>{label}</span>
+    </Button>
+  );
+}
+
+function CallTimer() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return (
+    <span dir="ltr" data-testid="call-timer" className="tabular-nums">
+      {arabicDigits(`${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`)}
+    </span>
+  );
+}
+function ToggleButton({ label, children }: { label: string; children: React.ReactNode }) {
+  const [on, setOn] = useState(false);
+  return (
+    <Button
+      variant="ios"
+      size="unstyled"
+      aria-label={label}
+      aria-pressed={on}
+      onClick={() => setOn((v) => !v)}
+      className={`h-14 w-14 rounded-full ${on ? "bg-icon-paper text-hardware" : "bg-icon-paper/15 text-icon-paper"}`}
+    >
+      {children}
     </Button>
   );
 }
@@ -113,15 +143,23 @@ function Talk() {
             ))}
           </div>
         )}
-        <Button
-          variant="ios"
-          size="unstyled"
-          aria-label="إنهاء المكالمة"
-          onClick={endLamaCall}
-          className="h-16 w-16 rounded-full bg-ios-red"
-        >
-          <PhoneOff className="h-7 w-7" />
-        </Button>
+        <div className="flex items-center gap-8">
+          <ToggleButton label="كتم">
+            <MicOff className="h-6 w-6" />
+          </ToggleButton>
+          <Button
+            variant="ios"
+            size="unstyled"
+            aria-label="إنهاء المكالمة"
+            onClick={endLamaCall}
+            className="h-16 w-16 rounded-full bg-ios-red"
+          >
+            <PhoneOff className="h-7 w-7" />
+          </Button>
+          <ToggleButton label="مكبر الصوت">
+            <Volume2 className="h-6 w-6" />
+          </ToggleButton>
+        </div>
       </div>
     </>
   );
@@ -145,7 +183,7 @@ export function LamaCall() {
       <div className="relative mt-10 shrink-0 text-center">
         <p className="text-[40px] font-light">{CALLER}</p>
         <p className="mt-1 text-[17px] text-icon-paper/70">
-          {ringing ? "مكالمة WhatsApp · الآن" : "على الخط"}
+          {ringing ? "مكالمة WhatsApp · الآن" : <CallTimer />}
         </p>
       </div>
       {ringing ? (

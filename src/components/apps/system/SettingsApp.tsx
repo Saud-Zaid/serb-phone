@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { PHOTOS_DATA } from "@/data/serbData";
+import { photosWithImages } from "@/lib/photoPresentation";
 import {
   Accessibility,
   BatteryMedium,
@@ -51,7 +53,7 @@ type Page =
   | "general"
   | "about";
 
-const NETWORKS = ["Tuwaiq Academy", "SARAB-Lab 🐝", "Holberton-Guest", "البيت"];
+const NETWORKS = ["Tuwaiq Academy", "Holberton-Guest", "البيت"];
 const DEVICES = [
   { name: "AirPods سعود", connected: true },
   { name: "لابتوب سعود 💻", connected: false },
@@ -346,7 +348,11 @@ export function SettingsApp({ focus }: SystemAppProps) {
         <Row label="الطراز" detail="iPhone" chevron={false} />
         <Row label="السعة" detail="٢٥٦ جيجابايت" chevron={false} />
         <Row label="المتاح" detail="٣٫٢ جيجابايت (مودلات 😅)" chevron={false} />
-        <Row label="الصور" detail={arabicDigits(8)} chevron={false} />
+        <Row
+          label="الصور"
+          detail={arabicDigits(photosWithImages(PHOTOS_DATA).length)}
+          chevron={false}
+        />
       </Group>,
       "general",
       "عام",

@@ -1,3 +1,4 @@
+import { arabicDigits, storyDate } from "@/lib/messageTime";
 import { useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -100,7 +101,7 @@ export function buildIndex(): Hit[] {
       id: `event-${e.id}`,
       group: "التقويم",
       title: e.title,
-      subtitle: e.date,
+      subtitle: arabicDigits(storyDate(e.date)),
       icon: icon(CalendarDays, "bg-ios-red"),
       target: { appId: "calendar", focus: e.date },
       haystack: `${e.title} ${e.location ?? ""} ${e.notes ?? ""}`,

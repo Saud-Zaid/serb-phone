@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { riyadhToday } from "@/lib/messageTime";
 import { ChevronLeft, ChevronRight, Clock3, MapPin, Plus, Trash2 } from "lucide-react";
 import { CALENDAR_EVENTS, type CalendarEvent, type EventTone } from "@/data/phoneContent";
 import { arabicDigits } from "@/lib/messageTime";
@@ -37,10 +38,6 @@ export const userEvents = createPhoneStore<{ events: CalendarEvent[]; removed: s
 );
 
 const iso = (y: number, m: number, d: number) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
-function riyadhToday() {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
-  return parts;
-}
 function fmtTime(t: string) {
   if (!t) return "طوال اليوم";
   const [h = 0, m = 0] = t.split(":").map(Number);

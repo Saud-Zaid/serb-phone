@@ -1,3 +1,4 @@
+import { usePhoneBack } from "@/lib/phoneBack";
 import { useRef, useState } from "react";
 import { Car, Footprints, LocateFixed, Minus, Navigation, Plus, X } from "lucide-react";
 import { MAP_ORIGIN, MAP_PLACES, type MapPlace } from "@/data/phoneContent";
@@ -25,6 +26,11 @@ export function MapsApp({ focus, onOpenApp }: SystemAppProps) {
   const [route, setRoute] = useState<{ place: MapPlace; mode: "car" | "walk" } | null>(null);
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
+  const closePlace = () => {
+    setSelected(null);
+    setRoute(null);
+  };
+  usePhoneBack(selected ? closePlace : null);
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
   const center = (p: { x: number; y: number }) =>
@@ -247,10 +253,7 @@ export function MapsApp({ focus, onOpenApp }: SystemAppProps) {
         >
           <Tap
             aria-label="إغلاق"
-            onClick={() => {
-              setSelected(null);
-              setRoute(null);
-            }}
+            onClick={closePlace}
             className="absolute top-3 left-3 h-7 w-7 rounded-full bg-foreground/10"
           >
             <X className="h-4 w-4" />

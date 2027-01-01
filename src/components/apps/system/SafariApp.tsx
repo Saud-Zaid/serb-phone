@@ -1,3 +1,4 @@
+import { usePhoneBack } from "@/lib/phoneBack";
 import { useState } from "react";
 import {
   BookOpen,
@@ -42,6 +43,7 @@ export function SafariApp({ onOpenApp, focus }: SystemAppProps) {
   const [menu, setMenu] = useState(false);
   const [toast, showToast] = useToast();
   const view = stack[index] ?? { kind: "start" };
+  usePhoneBack(index > 0 ? () => setIndex((i) => i - 1) : null);
   const go = (next: View) => {
     setStack((s) => [...s.slice(0, index + 1), next]);
     setIndex((i) => i + 1);

@@ -1,6 +1,5 @@
 import rawData from "./lost-phone-data.json";
 import faisalPatent from "@/assets/photos/faisal-patent-post.webp";
-import faisalPrize from "@/assets/photos/faisal-tuwaiqthon-prize.webp";
 import saudLatency from "@/assets/photos/saud-latency-talk.webp";
 import eveningMeeting1 from "@/assets/photos/evening-first-meeting-1.webp";
 import eveningMeeting2 from "@/assets/photos/evening-first-meeting-2.webp";
@@ -30,7 +29,7 @@ import type {
 
 export const PHOTO_ASSET_MAP: Record<string, readonly string[]> = {
   PHOTO_1: [eveningMeeting1, eveningMeeting2],
-  PHOTO_2: [faisalPrize, faisalPatent],
+  PHOTO_2: [faisalPatent],
   PHOTO_3: [saudLatency],
   PHOTO_5: [worldFoodDay],
   PHOTO_6: [muathSession],
@@ -159,6 +158,7 @@ export function parseLostPhoneData(raw: unknown): ParsedLostPhoneData {
       text: readExactString(item["text"]),
       t: readExactString(item["t"]),
       chat: readExactString(item["chat"]),
+      ...(item["group"] === true ? { group: true } : {}),
     });
   }
 

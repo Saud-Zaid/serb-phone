@@ -7,11 +7,11 @@ import mentor from "@/assets/tour/mentor.webp";
 import kitchen from "@/assets/tour/kitchen.webp";
 import coffee from "@/assets/tour/coffee.webp";
 import { setStory, useStory } from "@/lib/story";
-import { CALLER, MISSED_TEXT, callLamaBack } from "@/lib/whatsappSession";
+import { CALLER, MISSED_TEXT, callLamaBack, lamaAwaitsCall } from "@/lib/whatsappSession";
 
 export const TOUR_PHOTOS = [
   { src: gate, caption: "البوابة، الدور الأرضي. إجراء أمني بس" },
-  { src: scanner, caption: "هنا التبصيم الرسمي، الدور الثالث" },
+  { src: scanner, caption: "هنا التبصيم الرسمي، الدور الثالث", whole: true },
   { src: mentor, caption: "مكان المنتور، الدور الثالث" },
   { src: kitchen, caption: "المطبخ، الدور الثالث" },
   { src: coffee, caption: "ركن القهوة، الدور الأرضي" },
@@ -43,7 +43,7 @@ function Action({
 
 /* ───────── After the call: open it, or leave it ───────── */
 function Choice() {
-  const { call } = useStory();
+  const missed = lamaAwaitsCall(useStory());
   const [asked, setAsked] = useState(0);
   useEffect(() => {
     if (asked < 2) return;
@@ -59,7 +59,7 @@ function Choice() {
           dir="auto"
           className="w-fit max-w-full rounded-[18px] bg-whatsapp-in px-4 py-3 text-[19px] leading-relaxed"
         >
-          {call === "missed" ? MISSED_TEXT : "لا احد يفتحه. مو سر… بس ما خلص"}
+          {missed ? MISSED_TEXT : "لا احد يفتحه. مو سر… بس ما خلص"}
         </p>
       </div>
       <div role="status" className="min-h-12 text-center text-[20px] font-semibold">
@@ -68,8 +68,8 @@ function Choice() {
       </div>
       {asked < 2 && (
         <div className="flex shrink-0 flex-col gap-3">
-          {call === "missed" && <Action onClick={callLamaBack}>اتصل على لمى</Action>}
-          <Action quiet={call === "missed"} onClick={open}>
+          {missed && <Action onClick={callLamaBack}>اتصل على لمى</Action>}
+          <Action quiet={missed} onClick={open}>
             افتح
           </Action>
           <Action quiet onClick={() => setAsked((n) => n + 1)}>
@@ -163,7 +163,7 @@ function Photos({ onDone }: { onDone: () => void }) {
             src={photo.src}
             alt={photo.caption}
             draggable={false}
-            className="file-reveal-line h-full w-full object-cover"
+            className={`file-reveal-line h-full w-full ${"whole" in photo ? "object-contain" : "object-cover"}`}
           />
         ) : index === TOUR_PHOTOS.length ? (
           <HelpScreenshot />
