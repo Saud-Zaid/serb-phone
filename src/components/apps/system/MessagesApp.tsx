@@ -11,6 +11,10 @@ export const smsStore = createPhoneStore<{ threads: SmsThread[] }>(
   "serb.sms",
 );
 
+/** A conversation picked from the contacts with nothing sent in it is not kept. */
+const dropEmptyThreads = () =>
+  smsStore.set((s) => ({ threads: s.threads.filter((t) => t.messages.length > 0) }));
+
 export function MessagesApp({ focus }: SystemAppProps) {
   const { threads } = smsStore.use();
   const [openId, setOpenId] = useState<string | null>(() =>
@@ -21,6 +25,11 @@ export function MessagesApp({ focus }: SystemAppProps) {
   const [picking, setPicking] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const thread = threads.find((t) => t.id === openId) ?? null;
+  useEffect(() => {
+    if (openId === null) dropEmptyThreads();
+  }, [openId]);
+  // Home, lock and the switcher leave from inside a conversation.
+  useEffect(() => dropEmptyThreads, []);
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [thread?.messages.length, openId]);
