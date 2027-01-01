@@ -69,12 +69,23 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
       setIsLocked(false);
       setShowSwitcher(false);
       setActiveApp("discord");
+    } else if (activeApp === "discord") {
+      cancelAppMotion();
+      setActiveApp(null);
+      setShowSwitcher(false);
     }
+    // Not keyed on activeApp: openDiscord sets it before the URL changes.
   }, [discordDestination?.server, discordDestination?.channel]);
   const { timeStr, gregorianDate, hijriDate } = useRiyadhClock();
   const [isLocked, setIsLocked] = useState(!discordDestination);
   const [screenOff, setScreenOff] = useState(false);
   const [activeApp, setActiveApp] = useState<AppId | null>(discordDestination ? "discord" : null);
+  // Leaving Discord by any path (home, lock, another app, closed card) leaves its URL too.
+  useEffect(() => {
+    if (activeApp !== "discord" && discordDestination) void navigate({ to: "/", replace: true });
+    // Not keyed on the URL: on Forward it changes before activeApp does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeApp]);
   useEffect(() => {
     if (!isLocked) scheduleIncomingCall();
   }, [isLocked]);
@@ -346,8 +357,16 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
           <AppSwitcher
             recentApps={recentApps}
             onSelectApp={(appId) => openApp({ appId })}
-            onDismissApp={(appId) => setRecentApps((prev) => prev.filter((id) => id !== appId))}
+            onDismissApp={(appId) => {
+              setRecentApps((prev) => prev.filter((id) => id !== appId));
+              if (appId === activeApp) setActiveApp(null);
+            }}
             onClose={() => setShowSwitcher(false)}
+            onHome={() => {
+              cancelAppMotion();
+              setShowSwitcher(false);
+              setActiveApp(null);
+            }}
           />
         ) : (
           <>
