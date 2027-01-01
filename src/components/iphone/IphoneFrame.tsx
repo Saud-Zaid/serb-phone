@@ -6,6 +6,7 @@ import { isUnlockSwipe } from "@/lib/phoneGestures";
 import { readStageInsets, useStageInsets } from "@/lib/stageInsets";
 import { player, setMediaVolume } from "@/components/apps/system/MusicApp";
 import { haptic } from "@/lib/phoneSettings";
+import { silenceIncomingCall } from "@/lib/whatsappSession";
 
 const SCREEN_WIDTH = 393;
 const SCREEN_HEIGHT = 852;
@@ -317,7 +318,10 @@ export function IphoneFrame({
           variant="ios"
           size="unstyled"
           type="button"
-          onClick={onToggleLock}
+          onClick={() => {
+            silenceIncomingCall();
+            onToggleLock();
+          }}
           title="زر القفل / التشغيل"
           aria-label="زر القفل والتشغيل"
           data-testid="power-button"

@@ -34,6 +34,7 @@ export function press(state: CalcState, key: string): CalcState {
   if (/^\d$/.test(key)) {
     if (state.fresh || state.pct || state.display === "0")
       return { ...state, display: key, fresh: false, pct: false };
+    if (state.display === "-0") return { ...state, display: `-${key}` };
     if (state.display.replace(/[-.]/g, "").length >= 9) return state;
     return { ...state, display: state.display + key };
   }
@@ -46,6 +47,9 @@ export function press(state: CalcState, key: string): CalcState {
     case "C":
       return { ...state, display: "0", fresh: true };
     case "±":
+      // With an operator pending, ± starts a negative operand; the next digit keeps the sign.
+      if (state.op && (state.fresh || state.display === "0"))
+        return { ...state, display: "-0", fresh: false, pct: false };
       return {
         ...state,
         display: state.display.startsWith("-")
