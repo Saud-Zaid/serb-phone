@@ -23,6 +23,11 @@ type View =
   | { kind: "results"; query: string }
   | { kind: "external"; url: string };
 const host = (url: string) => url.replace(/^https?:\/\//, "").split("/")[0] ?? url;
+const bare = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+/** The saved page at this address; a site name alone opens that site's page, another path does not. */
+const savedPage = (address: string) =>
+  WEB_PAGES.find((p) => bare(p.url) === bare(address)) ??
+  WEB_PAGES.find((p) => host(p.url) === bare(address));
 const pageById = (id: string | null) => WEB_PAGES.find((p) => p.id === id) ?? null;
 
 /** Offline Safari: local reader pages for the saved links, local search, and a real new tab for anything else. */
@@ -45,7 +50,7 @@ export function SafariApp({ onOpenApp, focus }: SystemAppProps) {
   const submit = (raw: string) => {
     const value = raw.trim();
     if (!value) return;
-    const match = WEB_PAGES.find((p) => host(p.url) === host(value) || p.url === value);
+    const match = savedPage(value);
     if (match) go({ kind: "page", page: match });
     else if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/.test(value) && !value.includes(" "))
       go({ kind: "external", url: value.startsWith("http") ? value : `https://${value}` });
