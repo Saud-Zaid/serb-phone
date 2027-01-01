@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import barcode from "@/assets/tour/barcode.webp";
 import { Button } from "@/components/ui/button";
 
 export const TOUR_URL = "https://guileless-dusk-93a012.netlify.app/";
+/** Where the student finds their own attendance barcode (Saud, 2 January 2027). */
+export const BARCODE_URL = "https://profile.tuwaiq.edu.sa";
 const RULES = [
   "ابصم دخول وخروج في مقر هولبيرتون، الدور الثالث",
   "بينهم 3 ساعات على الأقل",
@@ -10,7 +13,7 @@ const RULES = [
 ];
 const MORE = [
   "تمر على جهازين وكلهم لازم: الأرضي إجراء أمني بس، والرسمي اللي ينحسب فوق بالدور الثالث.",
-  "باركود التذكرة للعبة بس. باركود الحضور يعطيك إياه سعود بيده قبل ما تدخل هولبيرتون، فلا تدور عليه.",
+  "باركود التذكرة للعبة بس، مو للحضور.",
   "التبصيم من 9 الصبح إلى 9 بالليل، مرة دخول ومرة خروج.",
   "أقل من 3 ساعات ينحسب غياب. كملتها؟ تقدر تروح البيت.",
   "من الأسبوع الثاني، اليوم الخامس اختياري، وتختار يوم الأوف.",
@@ -45,6 +48,32 @@ export function EndCard({ onClose, onReplay }: { onClose: () => void; onReplay: 
             من الثلاثاء 5 يناير إلى الخميس 7 يناير: احضر وابصم كل يوم، وما فيه أوف.
           </p>
         </div>
+        <section
+          data-testid="card-barcode"
+          className="mt-4 overflow-hidden rounded-[16px] border border-border"
+        >
+          <img
+            src={barcode}
+            alt="مكان زر الباركود في موقع الأكاديمية"
+            width={900}
+            height={328}
+            className="h-auto w-full"
+          />
+          <div className="px-4 pt-3 pb-1 text-[17px] leading-relaxed">
+            <p className="text-[19px] font-bold">باركود حضورك في موقع الأكاديمية.</p>
+            <p>اضغط زر الباركود فوق، جنب زر القائمة.</p>
+            <p>نفس الباركود للبوابة وللتبصيم في هولبيرتون.</p>
+            <a
+              href={BARCODE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+              className="inline-flex min-h-11 items-center font-semibold text-ios-blue underline"
+            >
+              profile.tuwaiq.edu.sa
+            </a>
+          </div>
+        </section>
         <ul className="mt-6 flex flex-col gap-4">
           {RULES.map((rule) => (
             <li key={rule} className="text-[24px] font-bold leading-snug">

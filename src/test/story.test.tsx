@@ -270,8 +270,10 @@ describe("The card", () => {
       "3 ساعات",
       "10%",
       "Need_help",
+      "باركود حضورك في موقع الأكاديمية",
     ])
       expect(card).toContain(fact);
+    expect(card).not.toContain("بيده");
     tap("تمام");
     expect(getStory().step).toBe("done");
     expect(screen.queryByTestId("end-card")).not.toBeInTheDocument();

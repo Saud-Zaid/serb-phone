@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Hash, Lock, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import gate from "@/assets/tour/gate.webp";
+import barcode from "@/assets/tour/barcode.webp";
 import scanner from "@/assets/tour/scanner.webp";
 import mentor from "@/assets/tour/mentor.webp";
 import kitchen from "@/assets/tour/kitchen.webp";
@@ -11,6 +12,11 @@ import { CALLER, MISSED_TEXT, callLamaBack, lamaAwaitsCall } from "@/lib/whatsap
 
 export const TOUR_PHOTOS = [
   { src: gate, caption: "البوابة، الدور الأرضي. إجراء أمني بس" },
+  {
+    src: barcode,
+    caption: "باركود حضورك في موقع الأكاديمية، من الزر اللي فوق جنب القائمة",
+    whole: true,
+  },
   { src: scanner, caption: "هنا التبصيم الرسمي، الدور الثالث", whole: true },
   { src: mentor, caption: "مكان المنتور، الدور الثالث" },
   { src: kitchen, caption: "المطبخ، الدور الثالث" },
