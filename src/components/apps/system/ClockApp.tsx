@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlarmClock, Globe, Plus, Timer as TimerIcon, Watch } from "lucide-react";
 import { DEFAULT_ALARMS, WORLD_CLOCKS } from "@/data/phoneContent";
 import { arabicDigits } from "@/lib/messageTime";
@@ -43,6 +43,22 @@ const runStore = createPhoneStore({
   timerLeft: 300_000,
   timerTotal: 300_000,
   timerRunning: false,
+});
+
+// The end of the timer is armed here, not in the screen, so it rings with the app closed.
+let endTimer: ReturnType<typeof setTimeout> | undefined;
+runStore.subscribe(() => {
+  clearTimeout(endTimer);
+  const { timerRunning, timerEnd } = runStore.get();
+  if (!timerRunning) return;
+  endTimer = setTimeout(
+    () => {
+      runStore.set((s) => ({ ...s, timerRunning: false, timerLeft: 0 }));
+      haptic(400);
+      beep();
+    },
+    Math.max(0, timerEnd - Date.now()),
+  );
 });
 
 function useNow(ms = 1000) {
@@ -321,18 +337,8 @@ function Timer() {
   const run = runStore.use();
   const now = useNow(200);
   const left = run.timerRunning ? run.timerEnd - now : run.timerLeft;
-  const done = useRef(false);
-  useEffect(() => {
-    if (run.timerRunning && left <= 0 && !done.current) {
-      done.current = true;
-      runStore.set((s) => ({ ...s, timerRunning: false, timerLeft: 0 }));
-      haptic(400);
-      beep();
-    }
-    if (left > 0) done.current = false;
-  }, [left, run.timerRunning]);
   const progress = run.timerTotal ? Math.max(0, left) / run.timerTotal : 0;
-  const idle = !run.timerRunning && run.timerLeft === run.timerTotal;
+  const idle = !run.timerRunning && (run.timerLeft === run.timerTotal || run.timerLeft <= 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center">
       <div className="relative mt-10 h-60 w-60">
