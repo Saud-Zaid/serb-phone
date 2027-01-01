@@ -9,68 +9,92 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DiscordServerChannelRouteImport } from './routes/discord.$server.$channel'
+import { Route as PhoneRouteImport } from './routes/_phone'
+import { Route as PhoneIndexRouteImport } from './routes/_phone.index'
+import { Route as PhoneDiscordServerChannelRouteImport } from './routes/_phone.discord.$server.$channel'
 
-const IndexRoute = IndexRouteImport.update({
+const PhoneRoute = PhoneRouteImport.update({
+  id: '/_phone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhoneIndexRoute = PhoneIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PhoneRoute,
 } as any)
-const DiscordServerChannelRoute = DiscordServerChannelRouteImport.update({
-  id: '/discord/$server/$channel',
-  path: '/discord/$server/$channel',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const PhoneDiscordServerChannelRoute =
+  PhoneDiscordServerChannelRouteImport.update({
+    id: '/discord/$server/$channel',
+    path: '/discord/$server/$channel',
+    getParentRoute: () => PhoneRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/discord/$server/$channel': typeof DiscordServerChannelRoute
+  '/': typeof PhoneIndexRoute
+  '/discord/$server/$channel': typeof PhoneDiscordServerChannelRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/discord/$server/$channel': typeof DiscordServerChannelRoute
+  '/': typeof PhoneIndexRoute
+  '/discord/$server/$channel': typeof PhoneDiscordServerChannelRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/discord/$server/$channel': typeof DiscordServerChannelRoute
+  '/_phone': typeof PhoneRouteWithChildren
+  '/_phone/': typeof PhoneIndexRoute
+  '/_phone/discord/$server/$channel': typeof PhoneDiscordServerChannelRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths: '/' | '/discord/$server/$channel'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/discord/$server/$channel'
-  id: '__root__' | '/' | '/discord/$server/$channel'
+  id: '__root__' | '/_phone' | '/_phone/' | '/_phone/discord/$server/$channel'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DiscordServerChannelRoute: typeof DiscordServerChannelRoute
+  PhoneRoute: typeof PhoneRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_phone': {
+      id: '/_phone'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof PhoneRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/discord/$server/$channel': {
-      id: '/discord/$server/$channel'
+    '/_phone/': {
+      id: '/_phone/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof PhoneIndexRouteImport
+      parentRoute: typeof PhoneRoute
+    }
+    '/_phone/discord/$server/$channel': {
+      id: '/_phone/discord/$server/$channel'
       path: '/discord/$server/$channel'
       fullPath: '/discord/$server/$channel'
-      preLoaderRoute: typeof DiscordServerChannelRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PhoneDiscordServerChannelRouteImport
+      parentRoute: typeof PhoneRoute
     }
   }
 }
 
+interface PhoneRouteChildren {
+  PhoneIndexRoute: typeof PhoneIndexRoute
+  PhoneDiscordServerChannelRoute: typeof PhoneDiscordServerChannelRoute
+}
+
+const PhoneRouteChildren: PhoneRouteChildren = {
+  PhoneIndexRoute: PhoneIndexRoute,
+  PhoneDiscordServerChannelRoute: PhoneDiscordServerChannelRoute,
+}
+
+const PhoneRouteWithChildren = PhoneRoute._addFileChildren(PhoneRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DiscordServerChannelRoute: DiscordServerChannelRoute,
+  PhoneRoute: PhoneRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

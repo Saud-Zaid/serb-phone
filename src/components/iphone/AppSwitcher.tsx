@@ -9,9 +9,16 @@ interface AppSwitcherProps {
   onSelectApp: (appId: AppId) => void;
   onDismissApp: (appId: AppId) => void;
   onClose: () => void;
+  onHome: () => void;
 }
 
-export function AppSwitcher({ recentApps, onSelectApp, onDismissApp, onClose }: AppSwitcherProps) {
+export function AppSwitcher({
+  recentApps,
+  onSelectApp,
+  onDismissApp,
+  onClose,
+  onHome,
+}: AppSwitcherProps) {
   return (
     <div
       className="phone-safe-screen relative flex h-full w-full flex-col justify-between overflow-hidden text-white"
@@ -23,7 +30,10 @@ export function AppSwitcher({ recentApps, onSelectApp, onDismissApp, onClose }: 
         <h2 className="text-[15px] font-semibold text-white/90">التطبيقات المفتوحة</h2>
         <button
           type="button"
-          onClick={onClose}
+          onClick={(event) => {
+            event.stopPropagation();
+            onHome();
+          }}
           className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-medium text-white hover:bg-white/25"
         >
           الشاشة الرئيسية

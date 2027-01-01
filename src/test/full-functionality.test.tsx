@@ -12,7 +12,6 @@ import { eventsOn } from "@/components/apps/system/CalendarApp";
 import * as content from "@/data/phoneContent";
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
-// eslint-disable-next-line import/first
 import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 
 beforeAll(() => {
