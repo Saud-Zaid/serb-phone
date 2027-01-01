@@ -66,7 +66,7 @@ export function paintScene(
     ctx.fillText("Beyond the Prompt", W / 2, 125);
     ctx.fillStyle = "#2c2c3a";
     ctx.font = "500 17px -apple-system, 'SF Arabic', sans-serif";
-    ctx.fillText("سرب 🐝  ·  الاثنين والثلوث", W / 2, 165);
+    ctx.fillText("سرب 🐝", W / 2, 165);
     ctx.font = "14px -apple-system, sans-serif";
     ctx.fillStyle = "#8a8aa0";
     ctx.fillText("Trend Tech · Paper → Plain Words · From Scratch", W / 2, 200);

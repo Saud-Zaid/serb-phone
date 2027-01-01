@@ -17,17 +17,13 @@ import {
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LOCK_OWNER, WHATSAPP_DATA } from "@/data/serbData";
+import { LOCK_OWNER } from "@/data/serbData";
 import { sortWhatsAppChats } from "@/lib/whatsappOrder";
-import { arabicDigits, formatMessageTime, formatMessageTime24 } from "@/lib/messageTime";
-import { LOCKED_FILE } from "@/lib/fileExperience";
+import { arabicDigits, formatMessageTime } from "@/lib/messageTime";
+import { LAMA_CHAT, STORY_DAY, storyChats, useStory } from "@/lib/story";
+import { usePhoneBack } from "@/lib/phoneBack";
 import { unreadCount } from "@/lib/unread";
-import {
-  INCOMING_CALL,
-  markChatRead,
-  useWhatsAppSession,
-  withCallMessages,
-} from "@/lib/whatsappSession";
+import { CALLER, markChatRead, useWhatsAppSession, withCallMessages } from "@/lib/whatsappSession";
 import type { ParsedWhatsAppChat, ParsedWhatsAppData, PhoneLaunchTarget } from "@/types/iphone";
 import { WhatsAppMembersView } from "./WhatsAppMembersView";
 import {
@@ -48,6 +44,8 @@ interface WhatsAppAppProps {
   data?: ParsedWhatsAppData;
   owner?: string;
   onOpenApp?: ((target: PhoneLaunchTarget) => void) | undefined;
+  /** Set when the locked file sent the visitor here: a way straight back to it. */
+  onReturn?: (() => void) | undefined;
 }
 const SENDER_TONES = [
   "text-serb-cyan",
@@ -135,14 +133,17 @@ function listTime(chat: ParsedWhatsAppChat) {
 export function WhatsAppApp({
   initialChatId,
   initialPinned = false,
-  data = WHATSAPP_DATA,
+  data: given,
   owner = LOCK_OWNER,
   onOpenApp,
+  onReturn,
 }: WhatsAppAppProps) {
   const session = useWhatsAppSession();
+  const story = useStory();
+  const data = given ?? storyChats(story.variant);
   const { sent } = whatsappDrafts.use();
   const chats = sortWhatsAppChats(
-    data.chats.map((chat) => withSentMessages(withCallMessages(chat, session.callEvent), sent)),
+    data.chats.map((chat) => withSentMessages(withCallMessages(chat, story), sent)),
   );
   const [calling, setCalling] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"attach" | "new" | null>(null);
@@ -176,7 +177,7 @@ export function WhatsAppApp({
       return;
     }
     if (!session.hydrated) return;
-    const visit = `${activeChatId}:${session.callEvent?.messageTime ?? ""}`;
+    const visit = `${activeChatId}:${story.callTime}`;
     if (preparedVisit.current === visit) return;
     const chat = data.chats.find((item) => item.id === activeChatId);
     if (!chat) return;
@@ -184,7 +185,7 @@ export function WhatsAppApp({
     setVisitUnread(unreadCount(chat, owner));
     setPreparedChat(activeChatId);
     markChatRead(activeChatId);
-  }, [activeChatId, data, owner, session.hydrated, session.callEvent]);
+  }, [activeChatId, data, owner, session.hydrated, story.callTime]);
   useEffect(() => {
     setGroupHint(true);
     const timer = setTimeout(() => setGroupHint(false), 2000);
@@ -199,6 +200,13 @@ export function WhatsAppApp({
       if (initialPinned && pinned) {
         messageElements.current.get(pinned.id)?.scrollIntoView?.({ block: "center" });
         setHighlightedMsgId(pinned.id);
+      } else if (
+        canvas.current &&
+        activeChat.days.length === 1 &&
+        activeChat.days[0]?.label === STORY_DAY
+      ) {
+        // The story chats read from their first message.
+        canvas.current.scrollTop = 0;
       } else if (visitUnread > 0 && unreadDivider.current && canvas.current) {
         const viewport = canvas.current;
         viewport.style.setProperty("--wa-unread-space", "0px");
@@ -220,12 +228,26 @@ export function WhatsAppApp({
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [activeChatId, preparedChat, visitUnread, initialPinned, showMembers, session.callEvent]);
+  }, [activeChatId, preparedChat, visitUnread, initialPinned, showMembers, story.callTime]);
 
   const sentHere = activeChatId ? (sent[activeChatId]?.length ?? 0) : 0;
   useEffect(() => {
     if (sentHere && canvas.current) canvas.current.scrollTop = canvas.current.scrollHeight;
   }, [sentHere]);
+  usePhoneBack(
+    calling
+      ? () => setCalling(null)
+      : sheet
+        ? () => setSheet(null)
+        : showMembers
+          ? () => setShowMembers(false)
+          : activeChatId
+            ? () => {
+                setActiveChatId(null);
+                setPreparedChat(null);
+              }
+            : null,
+  );
   const overlays = (
     <>
       {sheet === "attach" && <AttachSheet onClose={() => setSheet(null)} onOpenApp={onOpenApp} />}
@@ -404,8 +426,12 @@ export function WhatsAppApp({
                         data-testid="whatsapp-missed-call"
                         className="mx-auto my-3 flex w-fit items-center justify-center gap-2 rounded-[9px] bg-whatsapp-day px-3 py-1 text-[12.5px] text-whatsapp-soft-text"
                       >
-                        <PhoneMissed className="h-4 w-4 text-ios-red" />
-                        <span>مكالمة صوتية فائتة</span>
+                        {story.call === "missed" ? (
+                          <PhoneMissed className="h-4 w-4 text-ios-red" />
+                        ) : (
+                          <Phone className="h-4 w-4" />
+                        )}
+                        <span>{message.text}</span>
                         <time dir="auto">{formatMessageTime(message.t)}</time>
                       </div>
                     );
@@ -462,9 +488,7 @@ export function WhatsAppApp({
                             <div className="absolute bottom-[5px] left-[9px] flex items-center gap-[3px] text-[11px] leading-none text-foreground/55">
                               {message.t && (
                                 <time dir="auto" data-testid="whatsapp-message-time">
-                                  {message.pinned && activeChat.id === LOCKED_FILE?.hint.chat
-                                    ? formatMessageTime24(message.t)
-                                    : formatMessageTime(message.t)}
+                                  {formatMessageTime(message.t)}
                                 </time>
                               )}
                               {outgoing && (
@@ -482,8 +506,19 @@ export function WhatsAppApp({
             <div aria-hidden="true" className="wa-unread-space" />
           </div>
         </div>
+        {onReturn && (
+          <Button
+            variant="ios"
+            size="unstyled"
+            data-testid="return-to-file"
+            onClick={onReturn}
+            className="relative z-20 min-h-12 w-full shrink-0 rounded-none bg-ios-blue text-[17px] font-semibold text-icon-paper"
+          >
+            ارجع للملف
+          </Button>
+        )}
         <WhatsAppComposer
-          onSend={(text) => sendWhatsAppMessage(activeChat.id, owner, text)}
+          onSend={(text) => sendWhatsAppMessage(activeChat, owner, text)}
           onAttach={() => setSheet("attach")}
           onCamera={() => onOpenApp?.({ appId: "camera" })}
         />
@@ -618,64 +653,31 @@ export function WhatsAppApp({
           </div>
         ) : calls ? (
           <>
-            {session.callEvent && INCOMING_CALL && (
+            {story.call && (
               <Button
                 variant="ios"
                 size="unstyled"
-                onClick={() => {
-                  if (INCOMING_CALL) setActiveChatId(INCOMING_CALL.chat);
-                }}
+                onClick={() => setActiveChatId(LAMA_CHAT)}
                 className="flex w-full justify-start gap-3 px-4 py-3 text-right"
               >
                 <Avatar large />
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="font-semibold text-ios-red">
-                    {INCOMING_CALL.from}
+                  <p
+                    dir="auto"
+                    className={`font-semibold ${story.call === "missed" ? "text-ios-red" : ""}`}
+                  >
+                    {CALLER}
                   </p>
                   <div className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
                     <PhoneMissed className="h-3.5 w-3.5" />
-                    <span>فائتة</span>
+                    <span>{story.call === "missed" ? "فائتة" : "واردة"}</span>
                   </div>
                 </div>
                 <time dir="auto" className="text-[12px] text-muted-foreground">
-                  {formatMessageTime(session.callEvent.callTime)}
+                  {formatMessageTime(story.callTime)}
                 </time>
               </Button>
             )}
-            {[
-              { chat: "muath", name: "معاذ", kind: "صادرة", when: "أمس" },
-              {
-                chat: "sarab-all",
-                name: "سرب · كل الدفعات 🐝",
-                kind: "مكالمة جماعية",
-                when: "2 ديسمبر",
-              },
-            ]
-              .filter((row) => chats.some((chat) => chat.id === row.chat))
-              .map((row) => (
-                <Button
-                  key={row.chat}
-                  variant="ios"
-                  size="unstyled"
-                  data-testid={`whatsapp-call-row-${row.chat}`}
-                  onClick={() => setActiveChatId(row.chat)}
-                  className="flex w-full justify-start gap-3 px-4 py-3 text-right"
-                >
-                  <Avatar group={row.chat === "sarab-all"} large />
-                  <div className="min-w-0 flex-1">
-                    <p dir="auto" className="truncate font-semibold">
-                      {row.name}
-                    </p>
-                    <div className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
-                      <Phone className="h-3.5 w-3.5" />
-                      <span>{row.kind}</span>
-                    </div>
-                  </div>
-                  <time dir="auto" className="text-[12px] text-muted-foreground">
-                    {arabicDigits(row.when)}
-                  </time>
-                </Button>
-              ))}
           </>
         ) : (
           filtered.map((chat) => {

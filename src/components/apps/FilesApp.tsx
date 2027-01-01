@@ -13,26 +13,20 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  LOCKED_FILE,
-  checkFileCode,
-  isFileOpened,
-  markFileOpened,
-  type FileLink,
-  type LockedFile,
-} from "@/lib/fileExperience";
+import { LOCKED_FILE, isFileOpened, type LockedFile } from "@/lib/fileExperience";
 import { FILE_DISPLAY_ITEMS, type FileDocument } from "@/lib/filesPresentation";
 import { formatMessageTime } from "@/lib/messageTime";
 import { copyTextToClipboard } from "@/lib/discordData";
 import { PHOTO_ASSET_MAP } from "@/data/serbData";
 import { Check, Image as ImageIcon } from "lucide-react";
-export { isFileOpened } from "@/lib/fileExperience";
+import { FileStory } from "@/components/story/FileStory";
+import { codeFor, getStory, setStory, wrongCodeMessage } from "@/lib/story";
+import { usePhoneBack } from "@/lib/phoneBack";
 
 interface FilesAppProps {
   file?: LockedFile | null;
   initialOpen?: boolean;
   onOpenHint?: (chat: string) => void;
-  onOpenDiscord?: (link: FileLink) => void;
   /** "Folder" or "Folder/Document" to open on launch (from Mail, Calendar, Search…). */
   initialFolder?: string | undefined;
 }
@@ -48,7 +42,6 @@ export function FilesApp({
   file = LOCKED_FILE,
   initialOpen = false,
   onOpenHint,
-  onOpenDiscord,
   initialFolder,
 }: FilesAppProps) {
   const [focusFolder = null, focusDoc] = initialFolder ? initialFolder.split(/\/(.*)/s) : [];
@@ -61,9 +54,9 @@ export function FilesApp({
   const [sort, setSort] = useState<Sort>("default");
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [screen, setScreen] = useState<"list" | "code" | "feedback" | "reveal">(() => {
+  const [screen, setScreen] = useState<"list" | "code" | "story">(() => {
     if (!initialOpen || !file) return "list";
-    return isFileOpened() ? "reveal" : "code";
+    return isFileOpened() ? "story" : "code";
   });
   const [folderName, setFolderName] = useState<string | null>(() =>
     FILE_DISPLAY_ITEMS.some((item) => item.folder && item.name === focusFolder)
@@ -76,50 +69,48 @@ export function FilesApp({
   const [feedback, setFeedback] = useState("");
   const [shake, setShake] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const revealPending = useRef(false);
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      // Left during the success message: the code was accepted, so the file stays open.
-      if (revealPending.current && file) markFileOpened(file);
-    },
-    [file],
-  );
-  const reveal = () => {
-    if (!file) return;
-    markFileOpened(file);
-    setScreen("reveal");
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const backToList = () => {
+    clearTimeout(timer.current);
+    setScreen("list");
+    setDigits("");
+    setFeedback("");
+    setShake(false);
   };
+  usePhoneBack(
+    doc
+      ? () => setDoc(null)
+      : screen !== "list"
+        ? backToList
+        : folderName
+          ? () => setFolderName(null)
+          : null,
+  );
   const enter = (digit: string) => {
     if (!file || screen !== "code" || shake) return;
     const next = digits + digit;
     setDigits(next);
     if (next.length !== 4) return;
-    const result = checkFileCode(next, file);
-    if (result === "wrong") {
-      setFeedback(file.wrongAttempt1);
-      setShake(true);
-      if (
-        typeof navigator !== "undefined" &&
-        "vibrate" in navigator &&
-        typeof navigator.vibrate === "function"
-      ) {
-        try {
-          navigator.vibrate(80);
-        } catch {
-          /* Unsupported or denied vibration. */
-        }
-      }
-      timer.current = setTimeout(() => {
-        setDigits("");
-        setShake(false);
-      }, 400);
-    } else {
-      setFeedback(result === "correct" ? file.correct : file.openOnAttempt2);
-      setScreen("feedback");
-      revealPending.current = true;
-      timer.current = setTimeout(reveal, 1100);
+    const { variant, wrongCodes } = getStory();
+    if (next === codeFor(variant)) {
+      setStory({ step: "call" });
+      setDigits("");
+      setFeedback("");
+      setScreen("story");
+      return;
     }
+    setStory({ wrongCodes: wrongCodes + 1 });
+    setFeedback(wrongCodeMessage(next, variant, wrongCodes + 1));
+    setShake(true);
+    try {
+      navigator.vibrate?.(80);
+    } catch {
+      /* Unsupported or denied vibration. */
+    }
+    timer.current = setTimeout(() => {
+      setDigits("");
+      setShake(false);
+    }, 400);
   };
   if (doc) {
     const image = doc.kind === "image" ? PHOTO_ASSET_MAP[doc.photo]?.[0] : undefined;
@@ -214,55 +205,13 @@ export function FilesApp({
       dir="rtl"
       className="phone-safe-screen relative flex h-full w-full flex-col bg-ios-surface text-foreground"
     >
-      {screen === "reveal" && file && (
-        <div
-          data-testid="file-quicklook-bar"
-          className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-border/60 px-4 py-3"
-        >
-          <Button
-            variant="ios"
-            size="unstyled"
-            data-testid="file-quicklook-done"
-            onClick={() => setScreen("list")}
-            className="justify-self-start text-[17px] font-semibold text-ios-blue"
-          >
-            تم
-          </Button>
-          <p className="truncate text-[17px] font-semibold">{file.name}</p>
-          <Button
-            variant="ios"
-            size="unstyled"
-            aria-label="مشاركة"
-            data-testid="file-quicklook-share"
-            onClick={async () => {
-              if (await copyTextToClipboard(file.lines.map((line) => line.text).join("\n"))) {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }
-            }}
-            className="justify-self-end text-ios-blue"
-          >
-            {copied ? (
-              <Check className="h-[22px] w-[22px]" />
-            ) : (
-              <Share className="h-[22px] w-[22px]" />
-            )}
-          </Button>
-        </div>
-      )}
-      {screen !== "list" && screen !== "reveal" && (
+      {screen === "code" && (
         <div className="px-4 py-3">
           <Button
             variant="ios"
             size="icon"
-            aria-label={file?.name || undefined}
-            onClick={() => {
-              clearTimeout(timer.current);
-              setScreen("list");
-              setDigits("");
-              setFeedback("");
-              setShake(false);
-            }}
+            aria-label="رجوع"
+            onClick={backToList}
             className="text-ios-blue"
           >
             <ChevronRight className="h-6 w-6" />
@@ -360,7 +309,11 @@ export function FilesApp({
               data-testid="files-shared"
               className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4"
             >
-              {allDocs.filter((d) => d.sharedBy).map((d) => docRow(d, `شاركه: ${d.sharedBy}`))}
+              {allDocs.some((d) => d.sharedBy) ? (
+                allDocs.filter((d) => d.sharedBy).map((d) => docRow(d, `شاركه: ${d.sharedBy}`))
+              ) : (
+                <p className="py-16 text-center text-[15px] text-muted-foreground">لا توجد عناصر</p>
+              )}
             </div>
           ) : folderName ? (
             (() => {
@@ -400,7 +353,7 @@ export function FilesApp({
                     }
                     setFeedback("");
                     setDigits("");
-                    if (isFileOpened()) reveal();
+                    if (isFileOpened()) setScreen("story");
                     else setScreen("code");
                   }}
                   className="flex min-h-20 w-full justify-start gap-4 rounded-none border-b border-border py-3 text-right"
@@ -457,7 +410,7 @@ export function FilesApp({
           </nav>
         </>
       )}
-      {(screen === "code" || screen === "feedback") && file && (
+      {screen === "code" && file && (
         <div className="file-keypad-layout flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-6 pb-4">
           <LockKeyhole className="h-8 w-8 shrink-0 text-muted-foreground" />
           {file.name && (
@@ -478,24 +431,23 @@ export function FilesApp({
               />
             ))}
           </div>
-          {file.hint.text && (
-            <Button
-              variant="ios"
-              size="unstyled"
-              onClick={() => {
-                if (file.hint.chat) onOpenHint?.(file.hint.chat);
-              }}
-              className="max-w-full whitespace-pre-wrap text-center text-sm leading-relaxed text-ios-blue"
-              dir="auto"
-            >
-              {file.hint.text}
-            </Button>
-          )}
+          <p dir="auto" className="text-center text-[18px] leading-relaxed">
+            {file.question}
+          </p>
+          <Button
+            variant="ios"
+            size="unstyled"
+            onClick={() => onOpenHint?.(file.hint.chat)}
+            className="min-h-11 rounded-full bg-foreground/10 px-5 text-[16px] font-semibold text-ios-blue"
+            dir="auto"
+          >
+            {file.hint.text}
+          </Button>
           <p
             dir="auto"
             role="status"
             data-testid="file-feedback"
-            className="min-h-12 whitespace-pre-wrap text-center text-sm leading-relaxed"
+            className="min-h-14 whitespace-pre-wrap text-center text-[17px] leading-relaxed"
           >
             {feedback}
           </p>
@@ -505,7 +457,7 @@ export function FilesApp({
                 key={n}
                 variant="ios"
                 size="unstyled"
-                disabled={screen !== "code" || shake}
+                disabled={shake}
                 aria-label={n}
                 onClick={() => enter(n)}
                 className="flex h-16 w-16 flex-col gap-0 rounded-full bg-foreground/10 text-[28px] tabular-nums hover:bg-foreground/20 active:bg-foreground/30"
@@ -522,7 +474,7 @@ export function FilesApp({
             <Button
               variant="ios"
               size="unstyled"
-              disabled={screen !== "code" || shake}
+              disabled={shake}
               onClick={() => enter("0")}
               className="h-16 w-16 rounded-full bg-foreground/10 text-[28px] active:bg-foreground/30"
             >
@@ -532,7 +484,7 @@ export function FilesApp({
               variant="ios"
               size="unstyled"
               aria-label="⌫"
-              disabled={screen !== "code" || shake}
+              disabled={shake}
               onClick={() => setDigits((d) => d.slice(0, -1))}
               className="h-16 w-16"
             >
@@ -541,40 +493,7 @@ export function FilesApp({
           </div>
         </div>
       )}
-      {screen === "reveal" && file && (
-        <div
-          data-testid="file-reveal"
-          className="no-scrollbar flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5"
-        >
-          {file.lines.map((line, i) => (
-            <div key={i} className="file-reveal-line" style={{ animationDelay: `${i * 150}ms` }}>
-              {line.text &&
-                (line.link ? (
-                  <Button
-                    variant="ios"
-                    size="unstyled"
-                    dir="auto"
-                    data-testid="file-reveal-text"
-                    onClick={() => {
-                      if (line.link) onOpenDiscord?.(line.link);
-                    }}
-                    className={`w-full justify-start whitespace-pre-wrap break-words text-start leading-relaxed text-ios-blue ${i === 0 ? "text-xl font-semibold" : "text-[15px]"}`}
-                  >
-                    {line.text}
-                  </Button>
-                ) : (
-                  <p
-                    dir="auto"
-                    data-testid="file-reveal-text"
-                    className={`whitespace-pre-wrap break-words leading-relaxed ${i === 0 ? "text-xl font-semibold" : "text-[15px]"}`}
-                  >
-                    {line.text}
-                  </p>
-                ))}
-            </div>
-          ))}
-        </div>
-      )}
+      {screen === "story" && file && <FileStory title={file.name} onClose={backToList} />}
     </div>
   );
 }

@@ -7,10 +7,9 @@ export function unreadCount(
   owner = LOCK_OWNER,
   ignoreRead = false,
 ): number {
+  if (chat.read) return 0;
   if (!ignoreRead && getWhatsAppSession().readChats.includes(chat.id)) return 0;
-  const live = chat.days.some((day) =>
-    day.messages.some((message) => message.id === "lama-then-message"),
-  )
+  const live = chat.days.some((day) => day.messages.some((message) => message.id === "lama-call"))
     ? chat
     : withCallMessages(chat);
   const messages = live.days.flatMap((day) => day.messages).filter((message) => !message.system);

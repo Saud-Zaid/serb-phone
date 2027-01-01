@@ -3,28 +3,31 @@ import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 import { APP_META, HOME_DATA } from "@/data/serbData";
 import { totalUnreadMessages } from "@/lib/unread";
+import { isFileUnlocked, useStory } from "@/lib/story";
+import { LOCKED_FILE } from "@/lib/fileExperience";
 import { useWhatsAppSession } from "@/lib/whatsappSession";
 import { useRiyadhClock } from "@/lib/riyadhClock";
 import { haptic } from "@/lib/phoneSettings";
-import type { AppId, ParsedHomeData, PhoneLaunchTarget } from "@/types/iphone";
+import type { AppId, ParsedHomeData, SystemAppId, PhoneLaunchTarget } from "@/types/iphone";
 import { IosAppIcon } from "./IosAppIcon";
 import { SerbWallpaper } from "./SerbWallpaper";
 import { DECORATIVE_APPS, DECORATIVE_DOCK, SystemAppIcon } from "./SystemAppIcon";
 
 /** Apps that live on the second home page; everything else keeps its place on the first. */
-const SECOND_PAGE: readonly string[] = ["whatsapp", "glitch"];
+const SECOND_PAGE: readonly string[] = ["messages"];
 const PAGE_COUNT = 2;
 
 interface HomeScreenProps {
   onOpenApp: (target: PhoneLaunchTarget) => void;
   onLaunchOrigin?: (element: HTMLElement) => void;
   visitedApps?: AppId[];
-  onOpenReveal: () => void;
   homeData?: ParsedHomeData;
 }
 
 export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: HomeScreenProps) {
   useWhatsAppSession();
+  const { step } = useStory();
+  const finished = step === "done" || step === "card";
   const clock = useRiyadhClock();
   const launch = (element: HTMLElement, appId: AppId) => {
     onLaunchOrigin?.(element);
@@ -57,7 +60,7 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
         <IosAppIcon
           appId={appId}
           badge={appId === "whatsapp" ? unread : undefined}
-          dotBadge={appId === "files" && homeData.badgeApps.includes("files")}
+          dotBadge={appId === "files" && !finished && homeData.badgeApps.includes("files")}
         />
       </div>
       <span dir="auto" className="app-label max-w-[78px] truncate text-[12px] font-medium">
@@ -65,7 +68,7 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
       </span>
     </Button>
   );
-  const renderSystemApp = (app: (typeof DECORATIVE_APPS)[number]) => (
+  const renderSystemApp = (app: { id: SystemAppId; label: string }) => (
     <Button
       key={app.id}
       variant="ios"
@@ -81,9 +84,8 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
       </span>
     </Button>
   );
-  const firstPageActive = homeData.activeApps.filter((appId) => !SECOND_PAGE.includes(appId));
+  const firstPageActive = homeData.activeApps.filter((appId) => appId !== "whatsapp");
   const firstPageSystem = DECORATIVE_APPS.filter((app) => !SECOND_PAGE.includes(app.id));
-  const secondPageActive = homeData.activeApps.filter((appId) => SECOND_PAGE.includes(appId));
   const secondPageSystem = DECORATIVE_APPS.filter((app) => SECOND_PAGE.includes(app.id));
   return (
     <div
@@ -171,13 +173,14 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
                 <p
                   dir="auto"
                   data-testid="files-widget-text"
-                  className="min-w-0 flex-1 whitespace-pre-line text-[14px] font-medium leading-6"
+                  className="min-w-0 flex-1 whitespace-pre-line text-[16px] font-medium leading-6"
                 >
-                  {homeData.filesWidgetText}
+                  {isFileUnlocked(step) ? LOCKED_FILE?.name : homeData.filesWidgetText}
                 </p>
               </Button>
             )}
             <div className="home-icon-grid grid grid-cols-4 gap-x-3 gap-y-5">
+              {finished && renderSystemApp({ id: "card", label: APP_META.card.label })}
               {firstPageActive.map(renderActiveApp)}
               {firstPageSystem.map(renderSystemApp)}
             </div>
@@ -192,7 +195,6 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
                 comfortably instead of right against it. */}
             <div aria-hidden="true" data-testid="home-page-2-spacer" className="h-12" />
             <div className="home-icon-grid grid grid-cols-4 gap-x-3 gap-y-5">
-              {secondPageActive.map(renderActiveApp)}
               {secondPageSystem.map(renderSystemApp)}
             </div>
           </div>
@@ -225,6 +227,16 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
       </div>
       <div className="relative z-10 mx-3 shrink-0 pb-1">
         <div className="home-dock ios-dock grid grid-cols-4 place-items-center rounded-[32px] px-3 py-4">
+          <Button
+            variant="ios"
+            size="unstyled"
+            aria-label={APP_META.whatsapp.label}
+            data-testid="dock-app-whatsapp"
+            onClick={(event) => launch(event.currentTarget, "whatsapp")}
+            className="decorative-app rounded-[14px]"
+          >
+            <IosAppIcon appId="whatsapp" badge={unread} />
+          </Button>
           {DECORATIVE_DOCK.map((app) => (
             <Button
               key={app.id}

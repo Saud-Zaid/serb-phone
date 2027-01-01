@@ -16,7 +16,7 @@ export type SystemAppId =
   | "messages"
   | "music"
   | "search"
-  | "glitch";
+  | "card";
 export type AppId = CoreAppId | SystemAppId;
 
 export type TeamMemberId = string;
@@ -108,6 +108,8 @@ export interface ParsedWhatsAppChat {
   id: string;
   name: string;
   isGroup: boolean;
+  /** Read before the phone was lost, so it never shows as unread. */
+  read?: boolean;
   pinned: boolean;
   unread: number;
   lastTime: string;

@@ -18,8 +18,8 @@ function ensureContext(): AudioContext | undefined {
   if (!ctx) {
     try {
       const nav = navigator as AudioSessionNavigator;
-      // iOS 17+: play even when the ringer switch is on silent, like a real call would vibrate.
-      if (nav.audioSession) nav.audioSession.type = "playback";
+      // iOS 17+: stay quiet when the ringer switch is on silent. The reception is a full room.
+      if (nav.audioSession) nav.audioSession.type = "ambient";
     } catch {
       /* Older Safari. */
     }

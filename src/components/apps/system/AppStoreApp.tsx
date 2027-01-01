@@ -203,9 +203,7 @@ export function AppStoreApp({ onOpenApp, focus }: SystemAppProps) {
       </AppScreen>
     );
 
-  const featured = STORE_APPS.filter((a) =>
-    ["notebooklm", "obsidian", "perplexity"].includes(a.id),
-  );
+  const featured = STORE_APPS.filter((a) => ["notebooklm", "notion", "perplexity"].includes(a.id));
   return (
     <AppScreen testId="store-app">
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
@@ -301,7 +299,7 @@ export function AppStoreApp({ onOpenApp, focus }: SystemAppProps) {
             ).map(row)}
             {!query && (
               <div className="flex flex-wrap gap-2 px-4 pt-2">
-                {["Obsidian", "بودكاست", "بحث", "Discord"].map((s) => (
+                {["NotebookLM", "بودكاست", "بحث", "Discord"].map((s) => (
                   <Tap
                     key={s}
                     onClick={() => setQuery(s)}

@@ -54,7 +54,7 @@ type Page =
 const NETWORKS = ["Tuwaiq Academy", "SARAB-Lab 🐝", "Holberton-Guest", "البيت"];
 const DEVICES = [
   { name: "AirPods سعود", connected: true },
-  { name: "لابتوب Stratum 💻", connected: false },
+  { name: "لابتوب سعود 💻", connected: false },
   { name: "سماعة القاعة", connected: false },
 ];
 const NOTIFY_APPS = ["WhatsApp", "Discord", "التقويم", "البريد", "الرسائل"];
@@ -207,16 +207,6 @@ export function SettingsApp({ focus }: SystemAppProps) {
               onChange={(dnd) => set({ dnd })}
             />
           }
-        />
-        <Row
-          icon={
-            <SettingIcon className="bg-ios-green">
-              <Sun className="h-4 w-4" />
-            </SettingIcon>
-          }
-          label="سيشن سرب"
-          detail="الاثنين والثلوث"
-          chevron={false}
         />
       </Group>,
     );

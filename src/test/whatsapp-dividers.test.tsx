@@ -16,9 +16,10 @@ async function open(chatId: string, afterCall = false) {
   const session = await import("@/lib/whatsappSession");
   const { WhatsAppApp } = await import("@/components/apps/WhatsAppApp");
   if (afterCall) {
-    session.scheduleIncomingCall();
-    act(() => vi.advanceTimersByTime(2000));
-    act(() => session.finishIncomingCall());
+    const { setStory } = await import("@/lib/story");
+    setStory({ step: "call" });
+    act(session.startLamaCall);
+    act(session.missLamaCall);
   }
   render(<WhatsAppApp initialChatId={chatId} />);
   act(() => vi.advanceTimersByTime(100));
@@ -48,13 +49,13 @@ describe("WhatsApp dividers after sending", () => {
 
   it("keeps the unread divider on the call message", async () => {
     await open("lama", true);
-    expect(underDivider()).toBe("lama-then-message");
+    expect(underDivider()).toBe("lama-message");
     send();
-    expect(underDivider()).toBe("lama-then-message");
+    expect(underDivider()).toBe("lama-message");
   });
 
   it("keeps the unread divider in a group", async () => {
-    await open("group-event8");
+    await open("reception9");
     const before = underDivider();
     expect(before).toBeTruthy();
     send();

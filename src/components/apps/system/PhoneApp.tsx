@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { CONTACTS, RECENT_CALLS, VOICEMAILS, type Contact } from "@/data/phoneContent";
 import { arabicDigits, formatMessageTime } from "@/lib/messageTime";
-import { INCOMING_CALL, useWhatsAppSession } from "@/lib/whatsappSession";
+import { useStory } from "@/lib/story";
 import {
   AppScreen,
   LargeTitle,
@@ -124,7 +124,7 @@ export function PhoneApp({ onOpenApp, focus }: SystemAppProps) {
   const [query, setQuery] = useState("");
   const [playing, setPlaying] = useState<string | null>(null);
   const [played, setPlayed] = useState(0);
-  const session = useWhatsAppSession();
+  const story = useStory();
   useEffect(() => {
     if (!playing) return;
     const id = setInterval(() => setPlayed((p) => p + 1), 1000);
@@ -139,13 +139,13 @@ export function PhoneApp({ onOpenApp, focus }: SystemAppProps) {
   }, [played, playing]);
 
   const recents = [
-    ...(session.callEvent && INCOMING_CALL
+    ...(story.call
       ? [
           {
             id: "lama-call",
             contact: "lama",
-            kind: "missed" as const,
-            when: formatMessageTime(session.callEvent.callTime),
+            kind: story.call === "missed" ? ("missed" as const) : ("incoming" as const),
+            when: formatMessageTime(story.callTime),
             via: "WhatsApp صوتي",
           },
         ]

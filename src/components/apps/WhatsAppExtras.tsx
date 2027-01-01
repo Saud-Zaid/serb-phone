@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { createPhoneStore, uid } from "@/lib/phoneStore";
 import { arabicDigits, currentRiyadhMessageTime } from "@/lib/messageTime";
+import { LAMA_CHAT, RECEPTION_CHAT, STORY_DAY, getStory } from "@/lib/story";
 import type {
   ParsedWhatsAppChat,
   PhoneLaunchTarget,
@@ -37,7 +38,7 @@ export function withSentMessages(
   const extra = sent[chat.id];
   if (!extra?.length) return chat;
   const last = chat.days[chat.days.length - 1];
-  if (last?.label !== "اليوم") {
+  if (last?.label !== "اليوم" && last?.label !== STORY_DAY) {
     const day: WhatsAppDay = { label: "اليوم", messages: extra };
     return { ...chat, days: [...chat.days, day] };
   }
@@ -45,7 +46,13 @@ export function withSentMessages(
   return { ...chat, days: [...chat.days.slice(0, -1), today] };
 }
 
-export function sendWhatsAppMessage(chatId: string, from: string, text: string) {
+const SOMEONE_ELSE = "سعود؟ وش فيك اليوم 👀";
+const LAMA_KNOWS = "أدري إنك مو سعود 👀";
+const REPLY_MS = 1800;
+/** Who notices first in a group; a private chat answers as its own contact. */
+const GROUP_REPLIER: Record<string, string> = { [RECEPTION_CHAT]: "لميس" };
+
+function addMessage(chatId: string, from: string, text: string) {
   const message: WhatsAppDayMessage = {
     id: uid("wa"),
     from,
@@ -56,6 +63,21 @@ export function sendWhatsAppMessage(chatId: string, from: string, text: string) 
   whatsappDrafts.set((s) => ({
     sent: { ...s.sent, [chatId]: [...(s.sent[chatId] ?? []), message] },
   }));
+}
+/** Anything can be typed; each chat answers once, and nothing in the story depends on it. */
+export function sendWhatsAppMessage(
+  chat: Pick<ParsedWhatsAppChat, "id" | "name" | "isGroup">,
+  from: string,
+  text: string,
+) {
+  addMessage(chat.id, from, text);
+  const reply = chat.id === LAMA_CHAT && getStory().call ? LAMA_KNOWS : SOMEONE_ELSE;
+  const replier = chat.isGroup ? (GROUP_REPLIER[chat.id] ?? "لمى") : chat.name;
+  setTimeout(() => {
+    const sent = whatsappDrafts.get().sent[chat.id] ?? [];
+    if (!sent.some((message) => message.text === reply && message.from === replier))
+      addMessage(chat.id, replier, reply);
+  }, REPLY_MS);
 }
 
 const Tap = (props: React.ComponentProps<typeof Button>) => (
@@ -297,56 +319,11 @@ export function NewChatSheet({
 }
 
 /* ───────── Updates (status) tab ───────── */
-const STATUSES = [
-  {
-    id: "lama",
-    name: "لمى",
-    t: "أمس 4:45 ص",
-    text: "سهرانين للفعالية 🌙\nوصرنا الصباح 🫩",
-    tone: "bg-serb-violet",
-  },
-  {
-    id: "muath",
-    name: "معاذ",
-    t: "2 ديسمبر",
-    text: "شغّلت Qwen على لابتوبي بدون نت 🤯\nبس المروحة معترضة",
-    tone: "bg-serb-cyan",
-  },
-  {
-    id: "fadwa",
-    name: "فدوى",
-    t: "4 ديسمبر",
-    text: "أخيرًا فهمت الـ Attention 😭📄\nشكرًا Paper to Plain Words",
-    tone: "bg-ios-amber",
-  },
-  {
-    id: "lamyaa",
-    name: "لمياء",
-    t: "5 ديسمبر",
-    text: "بكرة فعالية سرب 🐝\nالبوكس جاهز… باقي الكراسي 😅",
-    tone: "bg-serb-coral",
-  },
-];
 export function UpdatesTab({
   onOpenApp,
 }: {
   onOpenApp?: ((t: PhoneLaunchTarget) => void) | undefined;
 }) {
-  const [viewing, setViewing] = useState<number | null>(null);
-  const [seen, setSeen] = useState<string[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    clearTimeout(timer.current);
-    if (viewing === null) return;
-    const s = STATUSES[viewing];
-    if (s) setSeen((prev) => (prev.includes(s.id) ? prev : [...prev, s.id]));
-    timer.current = setTimeout(
-      () => setViewing((v) => (v === null || v + 1 >= STATUSES.length ? null : v + 1)),
-      4000,
-    );
-    return () => clearTimeout(timer.current);
-  }, [viewing]);
-  const current = viewing === null ? null : STATUSES[viewing];
   return (
     <div data-testid="whatsapp-updates" className="px-4">
       <h2 className="mt-2 mb-2 text-[20px] font-bold">الحالة</h2>
@@ -365,77 +342,7 @@ export function UpdatesTab({
           <span className="block text-[12px] text-muted-foreground">اضغط لإضافة حالة</span>
         </span>
       </Tap>
-      <p className="mt-3 mb-1 text-[12px] text-muted-foreground">التحديثات الأخيرة</p>
-      {STATUSES.map((s, i) => (
-        <Tap
-          key={s.id}
-          data-testid={`status-${s.id}`}
-          onClick={() => setViewing(i)}
-          className="flex w-full justify-start gap-3 border-b border-border py-2.5 text-right"
-        >
-          <span
-            className={`flex h-14 w-14 items-center justify-center rounded-full p-[3px] ring-2 ${seen.includes(s.id) ? "ring-foreground/25" : "ring-whatsapp-green"}`}
-          >
-            <span
-              className={`flex h-full w-full items-center justify-center rounded-full text-[18px] text-icon-paper ${s.tone}`}
-            >
-              {Array.from(s.name)[0]}
-            </span>
-          </span>
-          <span className="self-center">
-            <span className="block text-[15px] font-semibold">{s.name}</span>
-            <span className="block text-[12px] text-muted-foreground">{arabicDigits(s.t)}</span>
-          </span>
-        </Tap>
-      ))}
-      {current && viewing !== null && (
-        <div
-          data-testid="status-viewer"
-          className={`phone-safe-screen absolute inset-0 z-40 flex flex-col text-icon-paper ${current.tone}`}
-        >
-          <div className="flex gap-1 px-2 pt-2">
-            {STATUSES.map((s, i) => (
-              <span
-                key={s.id}
-                className="h-0.5 flex-1 overflow-hidden rounded-full bg-icon-paper/35"
-              >
-                <span
-                  className={`block h-full bg-icon-paper ${i < viewing ? "w-full" : i === viewing ? "status-progress" : "w-0"}`}
-                />
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center gap-3 px-3 py-3">
-            <span className="text-[15px] font-semibold">{current.name}</span>
-            <span className="text-[12px] opacity-80">{arabicDigits(current.t)}</span>
-            <Tap aria-label="إغلاق" onClick={() => setViewing(null)} className="ms-auto">
-              <X className="h-6 w-6" />
-            </Tap>
-          </div>
-          <div className="relative flex flex-1 items-center justify-center px-8">
-            <p
-              dir="auto"
-              className="whitespace-pre-line text-center text-[26px] leading-relaxed font-semibold"
-            >
-              {current.text}
-            </p>
-            <button
-              type="button"
-              aria-label="الحالة السابقة"
-              onClick={() => setViewing((v) => Math.max(0, (v ?? 0) - 1))}
-              className="absolute inset-y-0 right-0 w-1/3"
-            />
-            <button
-              type="button"
-              aria-label="الحالة التالية"
-              onClick={() =>
-                setViewing((v) => (v === null || v + 1 >= STATUSES.length ? null : v + 1))
-              }
-              className="absolute inset-y-0 left-0 w-2/3"
-            />
-          </div>
-        </div>
-      )}
+      <p className="py-8 text-center text-[15px] text-muted-foreground">ما فيه تحديثات جديدة</p>
     </div>
   );
 }
@@ -448,18 +355,16 @@ export function CommunitiesTab({
   chats: ParsedWhatsAppChat[];
   onOpenChat: (id: string) => void;
 }) {
-  const groups = chats.filter((c) => c.id === "sarab-all" || c.id === "group-event8");
+  const groups = chats.filter((c) => c.isGroup);
   return (
     <div data-testid="whatsapp-communities" className="px-4 pt-2">
       <div className="mb-3 flex items-center gap-3 border-b border-border pb-4">
-        <span className="flex h-14 w-14 items-center justify-center rounded-[16px] bg-serb-violet text-[26px]">
-          🐝
+        <span className="flex h-14 w-14 items-center justify-center rounded-[16px] bg-serb-violet">
+          <Users className="h-7 w-7" />
         </span>
         <div>
-          <p className="text-[18px] font-bold">سرب</p>
-          <p className="text-[12px] text-muted-foreground">
-            مجتمع AI مفتوح لكل الدفعات · Beyond the Prompt
-          </p>
+          <p className="text-[18px] font-bold">النادي</p>
+          <p className="text-[12px] text-muted-foreground">سيشنات وفعاليات</p>
         </div>
       </div>
       {groups.map((chat) => {
@@ -487,9 +392,6 @@ export function CommunitiesTab({
           </Tap>
         );
       })}
-      <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">
-        من كل الدفعات… وأي أحد عنده فضول 🐝
-      </p>
     </div>
   );
 }

@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 function renderHome() {
   const onOpenApp = vi.fn();
-  const view = render(<HomeScreen onOpenApp={onOpenApp} onOpenReveal={vi.fn()} />);
+  const view = render(<HomeScreen onOpenApp={onOpenApp} />);
   return { onOpenApp, page: view.container.querySelector<HTMLElement>(".home-page")! };
 }
 

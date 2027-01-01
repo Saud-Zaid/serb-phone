@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import sarabIcon from "@/assets/serb-server-icon.png";
-import { haptic } from "@/lib/phoneSettings";
+import { useRef, useState } from "react";
 import { Camera, Flashlight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LOCK_DATA, WHATSAPP_DATA } from "@/data/serbData";
@@ -18,6 +16,8 @@ interface LockScreenProps {
   hijriDate: string;
   onUnlock: (target?: PhoneLaunchTarget) => void;
   lockData?: ParsedLockData;
+  /** Bumped to draw the eye back to the notification when the visitor stops. */
+  nudge?: number;
 }
 export function notificationGroups(notifications: LockNotificationItem[], stack = false) {
   const groups: { notification: LockNotificationItem; index: number }[][] = [];
@@ -36,21 +36,12 @@ export function LockScreen({
   hijriDate,
   onUnlock,
   lockData = LOCK_DATA,
+  nudge = 0,
 }: LockScreenProps) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [drag, setDrag] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [torch, setTorch] = useState(false);
-  // A single SARAB notification arrives a few seconds after the lock screen appears.
-  const [sarabArrived, setSarabArrived] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSarabArrived(true);
-      // The browser blocks and logs a vibration asked for before the first touch or key.
-      if (navigator.userActivation?.hasBeenActive !== false) haptic(12);
-    }, 2600);
-    return () => clearTimeout(timer);
-  }, []);
   const start = useRef<number | null>(null);
   const clock = useRiyadhClock();
   const groups = notificationGroups(lockData.notifications, lockData.stackSameChat);
@@ -77,7 +68,7 @@ export function LockScreen({
       <Button
         variant="ios"
         size="unstyled"
-        key={index}
+        key={`${index}-${nudge}`}
         data-testid={`lock-notification-${index}`}
         onClick={() => {
           if (isStack) toggle(groupIndex);
@@ -87,10 +78,10 @@ export function LockScreen({
                 ? { appId: "whatsapp", whatsappChatId: notif.chat }
                 : { appId: "whatsapp" },
             );
-          else if (app === "calendar") onUnlock({ appId: "calendar", focus: "2026-12-06" });
+          else if (app === "calendar") onUnlock({ appId: "calendar", focus: "2027-01-04" });
           else if (app === "battery") onUnlock({ appId: "settings", focus: "battery" });
         }}
-        className="lock-notification relative flex min-h-[68px] w-full items-center gap-3 rounded-[22px] px-3 py-2.5 text-right transition active:scale-[0.98]"
+        className="lock-notification lock-notification-arrive relative flex min-h-[68px] w-full items-center gap-3 rounded-[22px] px-3 py-2.5 text-right transition active:scale-[0.98]"
       >
         <div className="notification-app-icon shrink-0">
           {app === "whatsapp" ? (
@@ -102,7 +93,7 @@ export function LockScreen({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             {title && (
-              <span dir="auto" className="min-w-0 whitespace-pre-line text-[14px] font-semibold">
+              <span dir="auto" className="min-w-0 whitespace-pre-line text-[16px] font-semibold">
                 {title}
               </span>
             )}
@@ -118,7 +109,7 @@ export function LockScreen({
           {body && (
             <p
               dir="auto"
-              className="mt-1 whitespace-pre-line text-[12px] leading-[1.5] text-foreground/85"
+              className="mt-1 whitespace-pre-line text-[16px] leading-[1.5] text-foreground/90"
             >
               {body}
             </p>
@@ -131,7 +122,32 @@ export function LockScreen({
     <div
       dir="rtl"
       data-testid="lock-screen"
-      className="phone-lock phone-safe-screen relative flex h-full w-full flex-col overflow-hidden px-4 text-foreground select-none"
+      onPointerDown={(event) => {
+        start.current = event.clientY;
+      }}
+      onPointerMove={(event) => {
+        if (start.current !== null) {
+          const distance = Math.max(0, start.current - event.clientY);
+          if (distance > 5) event.currentTarget.setPointerCapture(event.pointerId);
+          setDrag(distance);
+        }
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        setDrag(0);
+      }}
+      onPointerUp={(event) => {
+        const distance = start.current === null ? 0 : start.current - event.clientY;
+        start.current = null;
+        if (isUnlockSwipe(distance, event.currentTarget.clientHeight)) {
+          setLeaving(true);
+          setTimeout(() => onUnlock(), 350);
+        } else setDrag(0);
+      }}
+      onClick={(event) => {
+        if (!leaving && !(event.target as Element).closest("button")) onUnlock();
+      }}
+      className="phone-lock phone-safe-screen relative touch-none flex h-full w-full flex-col overflow-hidden px-4 text-foreground select-none"
       style={{
         transform: leaving ? "translateY(-100%)" : `translateY(${-drag}px)`,
         transition: start.current === null ? "transform 350ms cubic-bezier(0.32,0.72,0,1)" : "none",
@@ -191,43 +207,6 @@ export function LockScreen({
       </div>
       <div className="lock-notification-list no-scrollbar relative z-10 mt-4 min-h-0 flex-1 overflow-y-auto pb-3">
         <div className="flex flex-col gap-2">
-          {sarabArrived && (
-            <Button
-              variant="ios"
-              size="unstyled"
-              data-testid="lock-sarab-notification"
-              aria-label="إشعار من SARAB: فيه شيء يستحق الاكتشاف"
-              onClick={() => onUnlock({ appId: "glitch" })}
-              className="lock-notification lock-notification-arrive relative flex w-full items-start gap-3 rounded-[22px] px-3 py-2.5 text-right active:scale-[0.98]"
-            >
-              <img
-                src={sarabIcon}
-                alt=""
-                draggable={false}
-                className="mt-0.5 h-[38px] w-[38px] shrink-0 rounded-[9px] bg-hardware object-contain"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center justify-between gap-2">
-                  <span
-                    dir="ltr"
-                    className="text-[12.5px] font-semibold tracking-wide text-foreground/60"
-                  >
-                    SARAB
-                  </span>
-                  <span className="shrink-0 text-[10.5px] text-foreground/55">الآن</span>
-                </span>
-                <span dir="auto" className="mt-0.5 block text-[14.5px] font-semibold">
-                  فيه شيء يستحق الاكتشاف 👀
-                </span>
-                <span
-                  dir="auto"
-                  className="mt-0.5 block text-[13px] leading-[1.45] text-foreground/85"
-                >
-                  مو كل شيء يبدأ بإجابة... أحيانًا يبدأ بسؤال واحد.
-                </span>
-              </span>
-            </Button>
-          )}
           {groups.map((group, groupIndex) => {
             const top = group[0];
             if (!top) return null;
@@ -263,31 +242,7 @@ export function LockScreen({
         </div>
       </div>
       <div aria-hidden="true" className="lock-logo-gap shrink-0" />
-      <div
-        className="relative z-10 mt-3 flex shrink-0 touch-none items-center justify-between px-5 pb-2 pt-3"
-        onPointerDown={(event) => {
-          start.current = event.clientY;
-        }}
-        onPointerMove={(event) => {
-          if (start.current !== null) {
-            const distance = Math.max(0, start.current - event.clientY);
-            if (distance > 5) event.currentTarget.setPointerCapture(event.pointerId);
-            setDrag(distance);
-          }
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          setDrag(0);
-        }}
-        onPointerUp={(event) => {
-          const distance = start.current === null ? 0 : start.current - event.clientY;
-          start.current = null;
-          if (isUnlockSwipe(distance, event.currentTarget.parentElement?.clientHeight ?? 800)) {
-            setLeaving(true);
-            setTimeout(() => onUnlock(), 350);
-          } else setDrag(0);
-        }}
-      >
+      <div className="relative z-10 mt-3 flex shrink-0 items-center justify-between px-5 pb-2 pt-3">
         <Button
           variant="ios"
           size="unstyled"
@@ -304,9 +259,9 @@ export function LockScreen({
           size="unstyled"
           onClick={() => onUnlock()}
           aria-label="فتح الشاشة"
-          className="lock-swipe-hint h-12 rounded-full px-3 text-[13px] font-medium text-foreground/60"
+          className="lock-swipe-hint h-12 rounded-full px-3 text-[16px] font-medium text-foreground/80"
         >
-          <span aria-hidden="true">اسحب للأعلى للفتح</span>
+          <span aria-hidden="true">اسحب أو المس للفتح</span>
         </Button>
         <Button
           variant="ios"

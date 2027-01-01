@@ -17,7 +17,7 @@ const backgroundTokens: Record<string, readonly [string, string]> = {
   store: ["store-top", "store-base"],
   music: ["music-top", "music-base"],
   clock: ["ink", "ink"],
-  glitch: ["ink", "glitch-deep"],
+  card: ["orange", "red"],
   battery: ["ink", "ink"],
 };
 const PHOTO_ICONS = import.meta.glob("../../assets/ios-icons/*.webp", {
@@ -25,9 +25,6 @@ const PHOTO_ICONS = import.meta.glob("../../assets/ios-icons/*.webp", {
   import: "default",
 }) as Record<string, string>;
 const photoIcon = (id: string) => PHOTO_ICONS[`../../assets/ios-icons/${id}.webp`];
-/** Four-point spark (✦) used by the Glitch icon. */
-const SPARK =
-  "M30 13c1.6 12.4 4.6 15.4 17 17-12.4 1.6-15.4 4.6-17 17-1.6-12.4-4.6-15.4-17-17 12.4-1.6 15.4-4.6 17-17Z";
 const PETALS = ["orange", "yellow", "green", "aqua", "blue", "indigo", "purple", "pink"];
 
 /** Artwork only: callers retain icon bounds, badges, labels and interactions. */
@@ -319,32 +316,17 @@ export function IconArtwork({ id, clock }: { id: string; clock?: RiyadhClockDisp
             <path d="m19 48 7-22 8 8Z" fill={PAPER} />
           </>
         )}
-        {id === "glitch" && (
+        {id === "card" && (
           <>
             <path
-              d={SPARK}
-              fill={color("glitch-cyan")}
-              transform="translate(-2.2 0.6)"
-              opacity=".9"
+              d="M12 20a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v6a4 4 0 0 0 0 8v6a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3v-6a4 4 0 0 0 0-8Z"
+              fill={PAPER}
             />
             <path
-              d={SPARK}
-              fill={color("glitch-coral")}
-              transform="translate(2.2 -0.6)"
-              opacity=".9"
-            />
-            <path d={SPARK} fill={PAPER} />
-            <path
-              d="M8 21h17M35 38h18M12 44h9"
-              stroke={color("glitch-cyan")}
-              strokeWidth="1.6"
-              opacity=".7"
-            />
-            <path
-              d="M40 17h10M6 33h7"
-              stroke={color("glitch-coral")}
-              strokeWidth="1.6"
-              opacity=".7"
+              d="M24 25h16M24 30h16M30 35h10"
+              stroke={INK}
+              strokeWidth="2.4"
+              strokeLinecap="round"
             />
           </>
         )}

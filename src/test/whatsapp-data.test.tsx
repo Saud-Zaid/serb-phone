@@ -258,14 +258,7 @@ describe("Lost phone JSON rendering fidelity", () => {
 
     // 3. HomeScreen renders only home.activeApps, red dot badge on Files, and files[0].widget.text opens Files
     const onOpenApp = vi.fn();
-    render(
-      <HomeScreen
-        onOpenApp={onOpenApp}
-        visitedApps={[]}
-        onOpenReveal={() => {}}
-        homeData={parsed.home}
-      />,
-    );
+    render(<HomeScreen onOpenApp={onOpenApp} visitedApps={[]} homeData={parsed.home} />);
     expect(screen.getByTestId("files-widget-text").textContent).toBe("ملف مهم\nلا تفتحه إلا بعدين");
     expect(screen.getByTestId("badge-dot-files")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Discord" })).not.toBeInTheDocument();
