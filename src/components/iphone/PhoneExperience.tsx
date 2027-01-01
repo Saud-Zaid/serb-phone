@@ -44,11 +44,11 @@ import { runPhoneBack } from "@/lib/phoneBack";
 import { phoneMotion } from "@/lib/phoneMotion";
 import { LOCKED_FILE, resetFileExperience, type FileLink } from "@/lib/fileExperience";
 /**
- * TEMPORARY, for choosing between the trials: a branch preview, or `?try=1`, opens the phone
+ * TEMPORARY, for choosing between the trials: a Vercel preview, or `?try=1`, opens the phone
  * as if the story is finished. Remove before this reaches the students' link.
  */
 const isTrialLink = () =>
-  window.location.hostname.includes("-git-claude-") ||
+  window.location.hostname.endsWith("-s07-78f0.vercel.app") ||
   new URLSearchParams(window.location.search).has("try");
 let lastLaunchRect: DOMRect | null = null;
 export function SerbPhoneExperience({ discordDestination }: { discordDestination?: FileLink }) {
