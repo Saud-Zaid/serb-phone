@@ -262,22 +262,28 @@ describe("The card", () => {
   it("states the attendance rules, closes to home, and comes back from its icon", () => {
     start({ step: "card" });
     const card = screen.getByTestId("end-card").textContent;
+    fireEvent.click(screen.getByRole("button", { name: "نسيت تبصم؟" }));
+    fireEvent.click(screen.getByRole("button", { name: "من الأسبوع الثاني" }));
+    const text = screen.getByTestId("end-card").textContent;
+    expect(card).not.toContain("Need_help");
     for (const fact of [
-      "الاثنين 4 يناير: ما عليك تبصيم",
-      "من الثلاثاء 5 يناير إلى الخميس 7 يناير",
-      "الدور الثالث",
-      "الأرضي إجراء أمني بس",
-      "3 ساعات",
+      "الاثنين 4الاستقبالبدون تبصيم",
+      "من الثلاثاء 5 إلى الخميس 7 يناير، وما فيه أوف",
+      "الدور الثالث هو الرسمي",
+      "ابصم على الجهازين، دخول وخروج. كلهم لازم.",
+      "3 ساعات كاملة على الأقل",
+      "من 9 الصبح إلى 9 بالليل",
+      "باركودك في موقع الأكاديمية",
       "10%",
       "Need_help",
-      "باركود حضورك في موقع الأكاديمية",
+      "احضر 4 أيام على الأقل، من الأحد للخميس",
     ])
-      expect(card).toContain(fact);
+      expect(text).toContain(fact);
     expect(card).not.toContain("بيده");
     tap("تمام");
     expect(getStory().step).toBe("done");
     expect(screen.queryByTestId("end-card")).not.toBeInTheDocument();
-    tap("البطاقة");
+    tap("الزبدة");
     expect(screen.getByTestId("end-card")).toBeInTheDocument();
   });
   it("starts over on «العب من جديد»", () => {

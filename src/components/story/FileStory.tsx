@@ -11,7 +11,7 @@ import { setStory, useStory } from "@/lib/story";
 import { CALLER, MISSED_TEXT, callLamaBack, lamaAwaitsCall } from "@/lib/whatsappSession";
 
 export const TOUR_PHOTOS = [
-  { src: gate, caption: "البوابة، الدور الأرضي. إجراء أمني بس" },
+  { src: gate, caption: "البوابة، الدور الأرضي. لازم تمر عليها، بس ما تنحسب" },
   {
     src: barcode,
     caption: "باركود حضورك في موقع الأكاديمية، من الزر اللي فوق جنب القائمة",
