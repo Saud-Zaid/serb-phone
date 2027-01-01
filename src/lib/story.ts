@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { ParsedWhatsAppData } from "@/types/iphone";
 import { WHATSAPP_DATA } from "@/data/serbData";
+import { visitDayLabel } from "./messageTime";
 
 /**
  * The cohort 9 story: one path from the locked file to the closing card.
@@ -16,6 +17,16 @@ const GATE_CODE = "1202";
 const NOON_CODE = "1200";
 export const WORKED_EXAMPLE_AT = 3;
 export const STORY_DAY = "الاثنين 4 يناير";
+const STORY_DATES: Record<string, string> = {
+  [STORY_DAY]: "2027-01-04",
+  "الأحد 3 يناير": "2027-01-03",
+};
+/** The story's days read «اليوم» and «أمس» while they are, as WhatsApp would show them. */
+export function shownDay(label: string) {
+  const date = STORY_DATES[label];
+  const shown = date ? visitDayLabel(date) : "";
+  return shown === "اليوم" || shown === "أمس" ? shown : label;
+}
 export const RECEPTION_CHAT = "reception9";
 export const NOURA_CHAT = "noura";
 export const LAMA_CHAT = "lama";
@@ -28,8 +39,11 @@ export interface StoryState {
   /** How Lama's call ended; null until it has happened. */
   call: "answered" | "missed" | null;
   callTime: string;
+  /** The day it happened, YYYY-MM-DD in Riyadh. */
+  callDay: string;
+  /** A missed call that the visitor returned; the missed one stays in the log. */
+  calledBack: boolean;
   name: string;
-  receptionRead: boolean;
 }
 const KEY = "serb.story9";
 const STEPS: readonly StoryStep[] = [
@@ -49,8 +63,9 @@ const initial: StoryState = {
   wrongDays: 0,
   call: null,
   callTime: "",
+  callDay: "",
+  calledBack: false,
   name: "",
-  receptionRead: false,
 };
 let state = initial;
 let loaded = false;
@@ -79,8 +94,9 @@ function parse(raw: string | null): StoryState | null {
       wrongDays: count(v.wrongDays),
       call: v.call === "answered" || v.call === "missed" ? v.call : null,
       callTime: typeof v.callTime === "string" ? v.callTime : "",
+      callDay: typeof v.callDay === "string" ? v.callDay : "",
+      calledBack: v.calledBack === true,
       name: typeof v.name === "string" ? v.name : "",
-      receptionRead: v.receptionRead === true,
     };
   } catch {
     return null;

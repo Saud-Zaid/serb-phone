@@ -20,8 +20,10 @@ import {
   Volume2,
 } from "lucide-react";
 import { CONTACTS, RECENT_CALLS, VOICEMAILS, type Contact } from "@/data/phoneContent";
-import { arabicDigits, formatMessageTime } from "@/lib/messageTime";
+import { arabicDigits, callWhen } from "@/lib/messageTime";
 import { useStory } from "@/lib/story";
+import { CALLER, callLamaBack, lamaAwaitsCall } from "@/lib/whatsappSession";
+import { usePhoneBack } from "@/lib/phoneBack";
 import {
   AppScreen,
   LargeTitle,
@@ -64,6 +66,7 @@ export function CallScreen({ name, onEnd }: { name: string; onEnd: () => void })
   const [speaker, setSpeaker] = useState(false);
   const end = useRef(onEnd);
   end.current = onEnd;
+  usePhoneBack(onEnd);
   useEffect(() => {
     const a = setTimeout(() => setPhase("noanswer"), 4500);
     const b = setTimeout(() => end.current(), 6500);
@@ -139,20 +142,34 @@ export function PhoneApp({ onOpenApp, focus }: SystemAppProps) {
   }, [played, playing]);
 
   const recents = [
+    ...(story.calledBack
+      ? [
+          {
+            id: "lama-returned",
+            contact: "lama",
+            kind: "outgoing" as const,
+            when: callWhen(story.callDay, story.callTime),
+            via: "WhatsApp صوتي",
+          },
+        ]
+      : []),
     ...(story.call
       ? [
           {
             id: "lama-call",
             contact: "lama",
             kind: story.call === "missed" ? ("missed" as const) : ("incoming" as const),
-            when: formatMessageTime(story.callTime),
+            when: callWhen(story.callDay, story.callTime),
             via: "WhatsApp صوتي",
           },
         ]
       : []),
     ...RECENT_CALLS,
   ];
-  const call = (name: string) => setCalling(name);
+  const call = (name: string) => {
+    if (name === CALLER && lamaAwaitsCall()) callLamaBack();
+    else setCalling(name);
+  };
 
   let body: React.ReactNode;
   if (contact)

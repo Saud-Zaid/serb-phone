@@ -151,6 +151,14 @@ export const CALENDAR_EVENTS: CalendarEvent[] = [
       target: { appId: "whatsapp", whatsappChatId: "reception9" },
     },
   },
+  {
+    id: "tuesday9",
+    title: "🤫",
+    date: "2027-01-05",
+    start: "",
+    allDay: true,
+    tone: "violet",
+  },
 ];
 
 /* ───────────── Messages (SMS / iMessage) ───────────── */
@@ -573,4 +581,5 @@ export const WORLD_CLOCKS = [
 export const DEFAULT_ALARMS = [
   { id: "a1", time: "06:23", label: "من أصبح أفلح", on: false },
   { id: "a2", time: "08:15", label: "الدوام", on: true },
+  { id: "a3", time: "12:00", label: "بصمة خروج", on: false },
 ];

@@ -1,3 +1,4 @@
+import { whatsappDrafts } from "@/lib/whatsappDrafts";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
@@ -26,6 +27,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: HomeScreenProps) {
   useWhatsAppSession();
+  whatsappDrafts.use();
   const { step } = useStory();
   const finished = step === "done" || step === "card";
   const clock = useRiyadhClock();

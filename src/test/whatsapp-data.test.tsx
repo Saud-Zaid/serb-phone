@@ -5,6 +5,7 @@ import { parseLostPhoneData } from "@/data/serbData";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
 import { HomeScreen } from "@/components/iphone/HomeScreen";
 import { LockScreen } from "@/components/iphone/LockScreen";
+import { resetWhatsAppSession } from "@/lib/whatsappSession";
 
 afterEach(() => {
   cleanup();
@@ -235,6 +236,8 @@ describe("Lost phone JSON rendering fidelity", () => {
     expect(document.body.textContent).not.toContain("INTERNAL_");
     unmount();
 
+    // What was just read has left the lock screen; start from a fresh one.
+    resetWhatsAppSession();
     // 2. LockScreen renders only the Lost Mode title card and notification opens chat
     const onUnlock = vi.fn();
     const lockRender = render(

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Camera,
+  Check,
+  CheckCheck,
   FileText,
   Image as ImageIcon,
   MapPin,
@@ -15,21 +17,16 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createPhoneStore, uid } from "@/lib/phoneStore";
+import { uid } from "@/lib/phoneStore";
+import { whatsappDrafts, whatsappLive } from "@/lib/whatsappDrafts";
 import { arabicDigits, currentRiyadhMessageTime } from "@/lib/messageTime";
-import { LAMA_CHAT, RECEPTION_CHAT, STORY_DAY, getStory } from "@/lib/story";
+import { LAMA_CHAT, RECEPTION_CHAT, getStory, shownDay } from "@/lib/story";
 import type {
   ParsedWhatsAppChat,
   PhoneLaunchTarget,
   WhatsAppDay,
   WhatsAppDayMessage,
 } from "@/types/iphone";
-
-/** Messages typed on this phone during the visit. Kept apart from story data so unread logic never changes. */
-export const whatsappDrafts = createPhoneStore<{ sent: Record<string, WhatsAppDayMessage[]> }>(
-  { sent: {} },
-  "serb.waSent",
-);
 
 export function withSentMessages(
   chat: ParsedWhatsAppChat,
@@ -38,17 +35,35 @@ export function withSentMessages(
   const extra = sent[chat.id];
   if (!extra?.length) return chat;
   const last = chat.days[chat.days.length - 1];
-  if (last?.label !== "اليوم" && last?.label !== STORY_DAY) {
+  const lastTime = extra.at(-1)?.t ?? chat.lastTime;
+  if (!last || shownDay(last.label) !== "اليوم") {
     const day: WhatsAppDay = { label: "اليوم", messages: extra };
-    return { ...chat, days: [...chat.days, day] };
+    return { ...chat, lastTime, days: [...chat.days, day] };
   }
   const today: WhatsAppDay = { ...last, messages: [...last.messages, ...extra] };
-  return { ...chat, days: [...chat.days.slice(0, -1), today] };
+  return { ...chat, lastTime, days: [...chat.days.slice(0, -1), today] };
 }
 
 const SOMEONE_ELSE = "سعود؟ وش فيك اليوم 👀";
 const LAMA_KNOWS = "أدري إنك مو سعود 👀";
-const REPLY_MS = 1800;
+const FOUND_IT = "الحمدلله، رجعه لسعود 😂";
+const MOM_CHAT = "mom";
+/** Chats outside the story answer in their own way: to anything, and to «لقيت الجوال». */
+const OWN_REPLIES: Record<string, { any: string; found: string }> = {
+  [MOM_CHAT]: { any: "سعود؟ وصلت؟", found: "مين معي؟ وين سعود؟" },
+  courier: { any: "معك المندوب، فيه طلب ثاني؟", found: "طيب وين صاحبه؟" },
+  barber: { any: "حياك", found: "طيب وين صاحبه؟" },
+};
+const foundPhone = (text: string) => /لقي/.test(text) && /جوال/.test(text);
+function replyTo(chatId: string, text: string) {
+  const own = OWN_REPLIES[chatId];
+  if (own) return foundPhone(text) ? own.found : own.any;
+  if (chatId === LAMA_CHAT && getStory().call) return LAMA_KNOWS;
+  return foundPhone(text) ? FOUND_IT : SOMEONE_ELSE;
+}
+/** First the message is read, then someone types, then the answer comes. */
+const TYPING_MS = 1200;
+const REPLY_MS = 2800;
 /** Who notices first in a group; a private chat answers as its own contact. */
 const GROUP_REPLIER: Record<string, string> = { [RECEPTION_CHAT]: "لميس" };
 
@@ -61,6 +76,7 @@ function addMessage(chatId: string, from: string, text: string) {
     pinned: false,
   };
   whatsappDrafts.set((s) => ({
+    ...s,
     sent: { ...s.sent, [chatId]: [...(s.sent[chatId] ?? []), message] },
   }));
 }
@@ -71,14 +87,67 @@ export function sendWhatsAppMessage(
   text: string,
 ) {
   addMessage(chat.id, from, text);
-  const reply = chat.id === LAMA_CHAT && getStory().call ? LAMA_KNOWS : SOMEONE_ELSE;
+  const reply = replyTo(chat.id, text);
   const replier = chat.isGroup ? (GROUP_REPLIER[chat.id] ?? "لمى") : chat.name;
-  setTimeout(() => {
+  const due = () => {
     const sent = whatsappDrafts.get().sent[chat.id] ?? [];
-    if (!sent.some((message) => message.text === reply && message.from === replier))
-      addMessage(chat.id, replier, reply);
+    // Empty means the phone was started over while the reply was on its way.
+    return (
+      sent.length > 0 && !sent.some((message) => message.text === reply && message.from === replier)
+    );
+  };
+  const typing = (on: boolean) =>
+    whatsappLive.set((s) => ({
+      ...s,
+      typing: on ? [...s.typing, chat.id] : s.typing.filter((id) => id !== chat.id),
+    }));
+  setTimeout(() => {
+    if (due()) typing(true);
+  }, TYPING_MS);
+  setTimeout(() => {
+    typing(false);
+    if (!due()) return;
+    addMessage(chat.id, replier, reply);
+    if (whatsappLive.get().openChat === chat.id) return;
+    whatsappDrafts.set((s) => ({
+      ...s,
+      away: { ...s.away, [chat.id]: (s.away[chat.id] ?? 0) + 1 },
+    }));
+    whatsappLive.set({
+      incoming: {
+        id: uid("wa-in"),
+        chatId: chat.id,
+        title: chat.name,
+        body: chat.isGroup ? `${replier}: ${reply}` : reply,
+      },
+    });
   }, REPLY_MS);
 }
+
+/** Sent, delivered, read. The time it was sent is in the id `uid` gave it. */
+export function Ticks({ id, className }: { id: string; className: string }) {
+  const sentAt = /^wa-([0-9a-z]+)-/.exec(id)?.[1];
+  const [age, setAge] = useState(() =>
+    sentAt ? Date.now() - parseInt(sentAt, 36) : Number.POSITIVE_INFINITY,
+  );
+  useEffect(() => {
+    if (!sentAt || age >= READ_MS) return;
+    const timer = setTimeout(
+      () => setAge(Date.now() - parseInt(sentAt, 36)),
+      (age < DELIVERED_MS ? DELIVERED_MS : READ_MS) - age,
+    );
+    return () => clearTimeout(timer);
+  }, [age, sentAt]);
+  if (age < DELIVERED_MS) return <Check className={`${className} text-foreground/55`} />;
+  return (
+    <CheckCheck
+      data-read={age >= READ_MS}
+      className={`${className} ${age >= READ_MS ? "text-whatsapp-read" : "text-foreground/55"}`}
+    />
+  );
+}
+const DELIVERED_MS = 400;
+const READ_MS = 1100;
 
 const Tap = (props: React.ComponentProps<typeof Button>) => (
   <Button variant="ios" size="unstyled" type="button" {...props} />

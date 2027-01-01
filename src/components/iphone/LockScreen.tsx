@@ -1,9 +1,10 @@
+import { useWhatsAppSession } from "@/lib/whatsappSession";
 import { useRef, useState } from "react";
 import { Camera, Flashlight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LOCK_DATA, WHATSAPP_DATA } from "@/data/serbData";
 import { useRiyadhClock } from "@/lib/riyadhClock";
-import { formatMessageTime } from "@/lib/messageTime";
+import { arabicDigits, formatMessageTime } from "@/lib/messageTime";
 import { isUnlockSwipe } from "@/lib/phoneGestures";
 import type { LockNotificationItem, ParsedLockData, PhoneLaunchTarget } from "@/types/iphone";
 import { IosAppIcon } from "./IosAppIcon";
@@ -44,7 +45,12 @@ export function LockScreen({
   const [torch, setTorch] = useState(false);
   const start = useRef<number | null>(null);
   const clock = useRiyadhClock();
-  const groups = notificationGroups(lockData.notifications, lockData.stackSameChat);
+  const { readChats } = useWhatsAppSession();
+  const groups = notificationGroups(
+    // What was read in this visit is no longer news.
+    lockData.notifications.filter(({ chat }) => !chat || !readChats.includes(chat)),
+    lockData.stackSameChat,
+  );
   const toggle = (index: number) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -55,9 +61,10 @@ export function LockScreen({
   const card = (
     notif: LockNotificationItem,
     index: number,
-    isStack: boolean,
+    stackSize: number,
     groupIndex: number,
   ) => {
+    const isStack = stackSize > 1;
     const app = notif.app ?? "whatsapp";
     const chat = WHATSAPP_DATA.chats.find((item) => item.id === notif.chat);
     const title =
@@ -71,7 +78,8 @@ export function LockScreen({
         key={`${index}-${nudge}`}
         data-testid={`lock-notification-${index}`}
         onClick={() => {
-          if (isStack) toggle(groupIndex);
+          // A closed stack opens first; its cards then open what they say.
+          if (isStack && !expanded.has(groupIndex)) toggle(groupIndex);
           else if (app === "whatsapp")
             onUnlock(
               notif.chat
@@ -81,7 +89,7 @@ export function LockScreen({
           else if (app === "calendar") onUnlock({ appId: "calendar", focus: "2027-01-04" });
           else if (app === "battery") onUnlock({ appId: "settings", focus: "battery" });
         }}
-        className="lock-notification lock-notification-arrive relative flex min-h-[68px] w-full items-center gap-3 rounded-[22px] px-3 py-2.5 text-right transition active:scale-[0.98]"
+        className={`lock-notification ${index === 0 ? "lock-notification-arrive min-h-[68px] py-2.5" : "lock-notification-small py-1.5"} relative flex w-full items-center gap-3 rounded-[22px] px-3 text-right transition active:scale-[0.98]`}
       >
         <div className="notification-app-icon shrink-0">
           {app === "whatsapp" ? (
@@ -93,8 +101,16 @@ export function LockScreen({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             {title && (
-              <span dir="auto" className="min-w-0 whitespace-pre-line text-[16px] font-semibold">
+              <span
+                dir="auto"
+                className={`min-w-0 whitespace-pre-line font-semibold ${index === 0 ? "text-[16px]" : "text-[14px]"}`}
+              >
                 {title}
+              </span>
+            )}
+            {stackSize > 1 && !expanded.has(groupIndex) && (
+              <span className="shrink-0 text-[10.5px] text-foreground/55">
+                {arabicDigits(`${stackSize} رسايل`)}
               </span>
             )}
             {notif.t && (
@@ -109,7 +125,7 @@ export function LockScreen({
           {body && (
             <p
               dir="auto"
-              className="mt-1 whitespace-pre-line text-[16px] leading-[1.5] text-foreground/90"
+              className={`whitespace-pre-line ${index === 0 ? "mt-1 text-[16px] leading-[1.5] text-foreground/90" : "text-[14px] leading-[1.4] text-foreground/75"}`}
             >
               {body}
             </p>
@@ -233,7 +249,7 @@ export function LockScreen({
                     hidden={stacked && !open && i > 0}
                     className={open && i > 0 ? "mt-2" : ""}
                   >
-                    {card(notification, index, stacked, groupIndex)}
+                    {card(notification, index, group.length, groupIndex)}
                   </div>
                 ))}
               </div>

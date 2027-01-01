@@ -17,13 +17,21 @@ describe("System-shell notification and unread rules", () => {
     expect(isUnlockSwipe(253, 844)).toBe(false);
     expect(isUnlockSwipe(254, 844)).toBe(true);
   });
-  it("shows one notification, from Noura, and one tap opens it", () => {
+  it("puts Noura first, and one tap opens her group", () => {
     const unlock = vi.fn();
     render(<LockScreen timeStr="٩:٥٣" gregorianDate="" hijriDate="" onUnlock={unlock} />);
-    expect(LOCK_DATA.notifications).toHaveLength(1);
-    expect(screen.getByTestId("lock-notification-0").textContent).toContain("سعود وين الملف");
+    expect(screen.getByTestId("lock-notification-0").textContent).toContain("نورة: سعود وين الملف");
     fireEvent.click(screen.getByTestId("lock-notification-0"));
     expect(unlock).toHaveBeenCalledTimes(1);
+  });
+  it("stacks mom's messages: one tap opens the stack, the next opens her chat", () => {
+    const unlock = vi.fn();
+    render(<LockScreen timeStr="٩:٥٣" gregorianDate="" hijriDate="" onUnlock={unlock} />);
+    expect(screen.getByTestId("notification-stack-1")).toHaveAttribute("data-count", "3");
+    fireEvent.click(screen.getByTestId("lock-notification-1"));
+    expect(unlock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("lock-notification-2"));
+    expect(unlock).toHaveBeenCalledWith({ appId: "whatsapp", whatsappChatId: "mom" });
   });
 
   it("renders the JSON lock title without the retired wallpaper text on lock or home", () => {
@@ -46,17 +54,20 @@ describe("System-shell notification and unread rules", () => {
 
   it("counts what came after the owner's last message, and nothing in finished chats", () => {
     const counts = Object.fromEntries(WHATSAPP_DATA.chats.map((c) => [c.id, unreadCount(c)]));
-    expect(counts).toEqual({ reception9: 1, noura: 2, reception8: 0, lama: 0, mom: 0 });
+    expect(counts).toEqual({
+      ...{ reception9: 1, noura: 2, mom: 3 },
+      ...{ reception8: 0, lama: 0, courier: 0, barber: 0 },
+    });
   });
 
   it("sets the WhatsApp home icon badge to the number of unread messages", () => {
     render(<HomeScreen onOpenApp={vi.fn()} />);
-    expect(chatsWithUnread()).toBe(2);
+    expect(chatsWithUnread()).toBe(3);
     const badge = screen
       .getByRole("button", { name: "WhatsApp" })
       .querySelector("[data-testid='badge-count-whatsapp']");
     expect(badge?.textContent).toBe(arabicDigits(totalUnreadMessages()));
-    expect(totalUnreadMessages()).toBe(3);
+    expect(totalUnreadMessages()).toBe(6);
   });
 });
 

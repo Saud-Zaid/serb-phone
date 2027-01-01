@@ -1,3 +1,4 @@
+import { usePhoneBack } from "@/lib/phoneBack";
 import {
   useCallback,
   useEffect,
@@ -114,6 +115,7 @@ export function PhotosApp({
     };
     void animation.current.finished.then(finish, finish);
   }, [selectedIndex]);
+  usePhoneBack(selectedIndex === null ? null : closePhoto);
   useImperativeHandle(ref, () => ({ openPhoto, closePhoto }), [openPhoto, closePhoto]);
   useEffect(() => {
     if (initialPhotoIndex !== undefined) openPhoto(initialPhotoIndex);

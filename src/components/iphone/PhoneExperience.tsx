@@ -1,3 +1,4 @@
+import { useIncomingBanner } from "@/components/iphone/useIncomingBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -280,6 +281,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
     paused: showCard || showSwitcher || screenOff,
   });
 
+  const incoming = useIncomingBanner(!isLocked && !showCard && callPhase === "idle");
+
   // The browser's back button closes one screen and never leaves the phone. Our history
   // entry carries a flag; landing on any other entry means back was pressed.
   const goBack = () => {
@@ -455,9 +458,10 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
           </>
         )}
         <NotificationBanner
-          notification={nudge.shown}
-          onDismiss={nudge.dismiss}
+          notification={incoming.shown ?? nudge.shown}
+          onDismiss={incoming.shown ? incoming.dismiss : nudge.dismiss}
           onTap={({ target }) => {
+            incoming.dismiss();
             nudge.dismiss();
             openApp(target);
           }}

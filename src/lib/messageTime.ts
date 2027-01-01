@@ -22,3 +22,26 @@ export function currentRiyadhMessageTime(date = new Date()): string {
     hourCycle: "h23",
   }).format(date);
 }
+
+const isoDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Riyadh" });
+/** Today in Riyadh as YYYY-MM-DD. */
+export const riyadhToday = (now = new Date()) => isoDay.format(now);
+const dayMonth = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+});
+/** «4 يناير» for 2027-01-04. */
+export const storyDate = (iso: string) => dayMonth.format(new Date(`${iso}T00:00:00Z`));
+/** How a chat names a day that really happened on this phone: today, yesterday, or the date. */
+export function visitDayLabel(iso: string, now = new Date()) {
+  const today = riyadhToday(now);
+  if (!iso || iso === today) return "اليوم";
+  const yesterday = riyadhToday(new Date(Date.parse(`${today}T12:00:00+03:00`) - 86400000));
+  return iso === yesterday ? "أمس" : storyDate(iso);
+}
+/** Today's calls show the time, older ones the day. */
+export function callWhen(day: string, time: string) {
+  const label = visitDayLabel(day);
+  return label === "اليوم" ? formatMessageTime(time) : arabicDigits(label);
+}

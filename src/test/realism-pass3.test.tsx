@@ -71,7 +71,9 @@ describe("Realism pass 3 rules", () => {
     expect(
       screen.getAllByTestId(/^whatsapp-chat-row-/).map((n) => n.getAttribute("data-testid")),
     ).toEqual(
-      ["reception9", "lama", "noura", "reception8", "mom"].map((id) => `whatsapp-chat-row-${id}`),
+      ["reception9", "lama", "noura", "mom", "courier", "barber", "reception8"].map(
+        (id) => `whatsapp-chat-row-${id}`,
+      ),
     );
   });
 });
