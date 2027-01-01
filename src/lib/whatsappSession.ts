@@ -137,6 +137,13 @@ function saveReadChats() {
     /* Keep the in-memory session. */
   }
 }
+function saveCall(event: CallEvent) {
+  try {
+    localStorage.setItem("serb.lamaCallDone", JSON.stringify(event));
+  } catch {
+    /* Keep the call history in memory. */
+  }
+}
 export function markChatRead(id: string) {
   hydrateWhatsAppSession();
   if (state.readChats.includes(id)) return;
@@ -146,14 +153,12 @@ export function markChatRead(id: string) {
 export function scheduleIncomingCall() {
   hydrateWhatsAppSession();
   if (!INCOMING_CALL || INCOMING_CALL.trigger !== "after-unlock" || callDone) return;
+  // Memory only until it rings, so a reload before the ring does not lose the call.
   callDone = true;
-  try {
-    localStorage.setItem("serb.lamaCallDone", "1");
-  } catch {
-    /* Once in memory. */
-  }
   later(() => {
     callTime = currentRiyadhMessageTime();
+    // A reload during the ring restores this as a missed call.
+    saveCall({ callTime, messageTime: callTime });
     update({ callPhase: "ringing" });
     startRingtone();
     if (INCOMING_CALL.vibrate) {
@@ -163,6 +168,10 @@ export function scheduleIncomingCall() {
     }
     answerTimer = later(finishIncomingCall, 10000);
   }, INCOMING_CALL.delaySeconds * 1000);
+}
+/** The side button: the ring and the vibration stop, the call stays until it times out. */
+export function silenceIncomingCall() {
+  stopVibration();
 }
 export function finishIncomingCall() {
   if (state.callPhase === "idle") return;
@@ -177,11 +186,7 @@ export function finishIncomingCall() {
     readChats: state.readChats.filter((id) => id !== chat),
   });
   saveReadChats();
-  try {
-    localStorage.setItem("serb.lamaCallDone", JSON.stringify(callEvent));
-  } catch {
-    /* Keep the call history in memory. */
-  }
+  saveCall(callEvent);
   later(dismissCallBanner, 4000);
 }
 export function acceptIncomingCall() {
