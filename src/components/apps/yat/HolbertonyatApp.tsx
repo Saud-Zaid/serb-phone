@@ -23,6 +23,7 @@ import {
   bird,
   chip,
   clipped,
+  colorPhoto,
   d,
   g,
   gamepad,
@@ -262,6 +263,7 @@ const BOARD = (() => {
       rawPhoto("night", -60, 340, 470, 287),
     ),
     turn(296, 436, 23, flap(186, 120, 62, -10)),
+    turn(30, 388, -6, flap(64, 48, 20)),
     chip(92, 575, -2, "طلعت 2 ونص بالليل", 152, WH, BK, 15),
     poster(
       [
@@ -317,12 +319,36 @@ const POSTERS: Poster[] = [
     y: 376,
     w: 372,
     h: 212,
+    label: "طلعت 2 ونص بالليل",
+    target: photoTarget("night"),
+    // The same night in its own colors, below the strip of «الصومعة».
+    under: hole(
+      [
+        [-14, 382],
+        [196, 378],
+        [214, 450],
+        [300, 490],
+        [386, 506],
+        [386, 592],
+        [200, 598],
+        [-14, 594],
+      ],
+      BK,
+      colorPhoto("night", -10, 340, 392, 304),
+    ),
+  },
+  {
+    // After the night poster: its corner lies over this one, so it takes the touch there.
+    x: 200,
+    y: 372,
+    w: 172,
+    h: 124,
     label: "الصومعة",
     target: { kind: "place", id: "silo" },
     under: hole(
-      rect(46, 356, 312, 238),
+      rect(192, 368, 196, 138),
       TU,
-      t(202, 402, "الصومعة", 50, BK) + scaled(202, 466, 0.56, tables()),
+      t(284, 404, "الصومعة", 40, BK) + scaled(284, 438, 0.27, tables()),
     ),
   },
   {
@@ -370,8 +396,8 @@ const POSTERS: Poster[] = [
 ];
 const FLAPS = POSTERS.map(({ w }) => flap(w * 0.96, w * 0.6, 100, w * 0.08));
 
-/** «شقّ وشوف»: posters over posters. Pull one down, or tap it, and it tears open. */
-export function TearApp() {
+/** «هولبيرتونيات»: posters over posters. Pull one down, or tap it, and it tears open. */
+export function HolbertonyatApp() {
   const stage = useRef<HTMLDivElement>(null);
   const [torn, setTorn] = useState<{ i: number; p: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -401,13 +427,12 @@ export function TearApp() {
   };
   return (
     <YatScreen
-      testId="yat-tear-app"
+      testId="holbertonyat-app"
       stageRef={stage}
       sheet={
         shown && (
           <Sheet
             target={shown.target}
-            motion="tear"
             from={`${(shown.y / 826) * 100}% ${((372 - shown.x - shown.w) / 372) * 100}% ${((826 - shown.y - shown.h) / 826) * 100}% ${(shown.x / 372) * 100}%`}
             closeLabel="رجّعها مكانها"
             onClose={() => {
@@ -450,10 +475,8 @@ export function TearApp() {
           const held = drag.current;
           if (!held || !event.buttons) return;
           const k = boardScale(stage.current);
-          const pull = Math.max(
-            (event.clientY - held.y) * k,
-            Math.abs(event.clientX - held.x) * k * 0.7,
-          );
+          // Any direction tears: people pull a lifted corner whichever way it points.
+          const pull = Math.hypot(event.clientX - held.x, event.clientY - held.y) * k;
           if (!held.moved && pull < 8) return;
           if (!held.moved) {
             held.moved = true;

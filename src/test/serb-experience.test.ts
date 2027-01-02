@@ -42,7 +42,7 @@ describe("Serb Lost Phone Structural Rules", () => {
   it("keeps the five story apps parsed from JSON, labels every system app, and uses سرب", () => {
     for (const id of ["discord", "files", "notes", "photos", "whatsapp"])
       expect(Object.keys(APP_META)).toContain(id);
-    expect(Object.keys(APP_META)).toHaveLength(23);
+    expect(Object.keys(APP_META)).toHaveLength(21);
     expect(DISCORD_SERVER_NAME).toBe("سرب");
   });
 });

@@ -1,4 +1,4 @@
-/* «هولبيرتونيات»: cut paper shared by its apps. Delete with this folder. */
+/* «هولبيرتونيات»: cut paper. Delete with this folder. */
 @font-face {
   font-family: "Yat Lalezar";
   src: url("../../../assets/yat/lalezar.woff2") format("woff2");
@@ -109,6 +109,7 @@ button.yat-strip:active {
   inset: 0;
   z-index: 50;
   background: #1d0d55cc;
+  animation: yat-open 340ms cubic-bezier(0.3, 0.8, 0.3, 1) both;
   display: flex;
   flex-direction: column;
 }
@@ -186,33 +187,6 @@ button.yat-strip:active {
   to {
     clip-path: inset(0);
   }
-}
-@keyframes yat-unfold {
-  from {
-    transform: perspective(900px) rotateX(-80deg);
-    opacity: 0.3;
-  }
-}
-@keyframes yat-rise {
-  from {
-    transform: translateY(100%);
-  }
-}
-.yat-in-tear {
-  animation: yat-open 340ms cubic-bezier(0.3, 0.8, 0.3, 1) both;
-}
-.yat-in-fold .yat-sheet-body {
-  transform-origin: 50% 0;
-  animation: yat-unfold 380ms ease-out both;
-}
-/* The scene stays in view above its text. */
-.yat-in-rise {
-  top: 268px;
-  background: none;
-  animation: yat-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.yat-in-rise .yat-sheet-body {
-  margin-top: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .yat-app *,

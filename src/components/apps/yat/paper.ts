@@ -4,9 +4,7 @@
  */
 import cake from "@/assets/yat/cake.webp";
 import cakeColor from "@/assets/yat/cake-color.webp";
-import desk from "@/assets/yat/desk.webp";
 import deskColor from "@/assets/yat/desk-color.webp";
-import food from "@/assets/yat/food.webp";
 import foodColor from "@/assets/yat/food-color.webp";
 import night from "@/assets/yat/night.webp";
 import nightColor from "@/assets/yat/night-color.webp";
@@ -21,7 +19,7 @@ export const BK = "#262626";
 export const WH = "#F5F6FA";
 export const OR = "#FF6338";
 export const DK = "#35198A";
-export const SRC = { cake, desk, food, night, posters, saud: saudPhoto };
+export const SRC = { cake, night, posters, saud: saudPhoto };
 /** The same photos in their own colors, for when one is opened. */
 export const COLOR = {
   cake: cakeColor,
@@ -79,23 +77,6 @@ export function grow(p: Shape, by: number): Shape {
 }
 export const torn = (p: Shape, fill: string, edge = 4) =>
   path(rip(grow(p, edge), 3), fill === WH ? "#fff" : WH) + path(rip(p, 2), fill);
-/** A lifted corner. Across the three apps it means «this opens». */
-export function ear(p: Shape, i: number, fill: string, s = 22, under = TU) {
-  const c = at(p, i);
-  const toward = (q: Point): Point => {
-    const l = size(q, c);
-    return [c[0] + ((q[0] - c[0]) / l) * s, c[1] + ((q[1] - c[1]) / l) * s];
-  };
-  const a = toward(at(p, i - 1));
-  const b = toward(at(p, i + 1));
-  const fold = (k: 0 | 1) => c[k] + (a[k] + b[k] - 2 * c[k]) * 1.05;
-  const tip: Point = [fold(0), fold(1)];
-  return (
-    path([...p.slice(0, i), a, b, ...p.slice(i + 1)], fill) +
-    path(move([a, b, tip], (tip[0] - c[0]) * 0.1, (tip[1] - c[1]) * 0.1 + 1), "#1a0f3f55") +
-    path([a, b, tip], under)
-  );
-}
 export const g = (x: number, y: number, rotate: number, inner: string, shadow = "sh") =>
   `<g transform="translate(${x},${y}) rotate(${rotate})"><g class="${shadow}">${inner}</g></g>`;
 export const scaled = (x: number, y: number, s: number, inner: string) =>
@@ -110,7 +91,7 @@ export const t = (
   font: "L" | "R" | "P" = "L",
 ) =>
   `<text x="${x}" y="${y}" font-size="${fontSize}" fill="${fill}" class="${font}">${text}</text>`;
-export const box = (w: number, h: number, jitter = 4): Shape =>
+const box = (w: number, h: number, jitter = 4): Shape =>
   (
     [
       [-1, -1],
@@ -135,7 +116,7 @@ export const chip = (
     rotate,
     path(box(w, fontSize + 13, 5), bg) + t(0, fontSize * 0.36, text, fontSize, fg, "P"),
   );
-export const circle = (r: number, from = 0, to = 360, n = 40): Shape =>
+const circle = (r: number, from = 0, to = 360, n = 40): Shape =>
   Array.from({ length: n + 1 }, (_, i) => {
     const a = ((from + ((to - from) * i) / n) * Math.PI) / 180;
     return [Math.cos(a) * r, Math.sin(a) * r];
@@ -147,7 +128,7 @@ export const clipped = (p: Shape, inner: string) => {
   return `<clipPath id="${id}"><path d="${d(p)}"/></clipPath><g clip-path="url(#${id})">${inner}</g>`;
 };
 /** A photo cut with scissors, keeping a white edge. */
-export const photo = (
+const photo = (
   name: keyof typeof SRC,
   p: Shape,
   x: number,
@@ -160,6 +141,8 @@ export const photo = (
   clipped(p, image(SRC[name], x, y, w, h));
 export const rawPhoto = (name: keyof typeof SRC, x: number, y: number, w: number, h: number) =>
   image(SRC[name], x, y, w, h);
+export const colorPhoto = (name: keyof typeof COLOR, x: number, y: number, w: number, h: number) =>
+  image(COLOR[name], x, y, w, h);
 
 /* ───────── Motifs the three apps share ───────── */
 export const bird = (x: number, y: number, s: number, fill: string) =>

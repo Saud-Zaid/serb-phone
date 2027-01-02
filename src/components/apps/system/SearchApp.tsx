@@ -1,4 +1,3 @@
-import { isYat } from "@/components/apps/yat";
 import { arabicDigits, storyDate } from "@/lib/messageTime";
 import { useMemo, useState } from "react";
 import {
@@ -30,7 +29,7 @@ interface Hit {
   haystack: string;
 }
 const SEARCHABLE_APPS = (Object.keys(APP_META) as AppId[]).filter(
-  (id) => id !== "search" && id !== "card" && !isYat(id),
+  (id) => id !== "search" && id !== "card" && id !== "holbertonyat",
 );
 const icon = (Icon: typeof Mail, cls: string) => (
   <span

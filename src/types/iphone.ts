@@ -1,7 +1,5 @@
 /** The five story apps parsed from lost-phone-data.json. */
 export type CoreAppId = "whatsapp" | "discord" | "notes" | "photos" | "files";
-/** Trials of «هولبيرتونيات»; see `src/components/apps/yat/index.ts`. */
-export type YatAppId = "yat-tear" | "yat-zine" | "yat-scene";
 /** Built-in iPhone apps on the home grid, dock and Spotlight. */
 export type SystemAppId =
   | "settings"
@@ -19,7 +17,7 @@ export type SystemAppId =
   | "music"
   | "search"
   | "card"
-  | YatAppId;
+  | "holbertonyat";
 export type AppId = CoreAppId | SystemAppId;
 
 export type TeamMemberId = string;

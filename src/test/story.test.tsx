@@ -7,9 +7,8 @@ vi.mock("@/lib/ringtone", () => ({ startRingtone: vi.fn(), stopRingtone: vi.fn()
 import { SerbPhoneExperience } from "@/components/iphone/PhoneExperience";
 import { WhatsAppApp } from "@/components/apps/WhatsAppApp";
 import { player } from "@/components/apps/system/MusicApp";
-import { YAT_IDS } from "@/components/apps/yat";
 import { fromKey } from "@/components/apps/yat/shared";
-import { CARDS, LINKS, PLACES, SERB_STORY, WORDS } from "@/data/holbertonyat";
+import { CARDS, LINKS, PHOTOS, PLACES, SERB_STORY, WORDS } from "@/data/holbertonyat";
 import { PLAYLISTS } from "@/data/phoneContent";
 import rawData from "@/data/lost-phone-data.json";
 import { resetFileExperience } from "@/lib/fileExperience";
@@ -289,21 +288,21 @@ describe("The card", () => {
     tap("الزبدة");
     expect(screen.getByTestId("end-card")).toBeInTheDocument();
   });
-  it.each(YAT_IDS)("brings %s after the story only, with all of «هولبيرتونيات»", (id) => {
+  it("brings «هولبيرتونيات» after the story only, with all its content", () => {
     start({ step: "week" });
-    expect(screen.queryByTestId(`home-app-${id}`)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-app-holbertonyat")).not.toBeInTheDocument();
     cleanup();
     start({ step: "done" });
     tap("تمام");
-    fireEvent.click(screen.getByTestId(`home-app-${id}`));
-    const app = screen.getByTestId(`${id}-app`);
+    fireEvent.click(screen.getByTestId("home-app-holbertonyat"));
+    const app = screen.getByTestId("holbertonyat-app");
     const open = (label: string) => {
       fireEvent.click(within(app).getAllByRole("button", { name: label })[0]!);
       advance(1000);
       return screen.getByTestId("yat-sheet");
     };
     const close = () => {
-      tap(/^(رجّعها مكانها|اطوِ الورقة|ارجع للمشهد)$/);
+      tap("رجّعها مكانها");
       advance(1000);
       expect(screen.queryByTestId("yat-sheet")).not.toBeInTheDocument();
     };
@@ -321,6 +320,8 @@ describe("The card", () => {
       tap(/^(اللي بعدها|خلصنا)$/);
     }
     expect(cards).toHaveTextContent("خلصت البطاقات");
+    close();
+    expect(open("طلعت 2 ونص بالليل")).toHaveTextContent(PHOTOS[1].line);
     close();
     expect(open("الصومعة")).toHaveTextContent(PLACES.silo.text);
     close();
@@ -344,6 +345,11 @@ describe("The card", () => {
     tap("العب من جديد");
     expect(getStory().step).toBe("code");
     expect(screen.getByTestId("lock-title")).toBeInTheDocument();
+    // What the first ending opened stays, also after a reload.
+    reloadStory();
+    expect(getStory().finishedBefore).toBe(true);
+    expect(screen.getByTestId("home-app-card")).toBeInTheDocument();
+    expect(screen.getByTestId("home-app-holbertonyat")).toBeInTheDocument();
   });
   it("starts over without what the last visitor wrote, even an answer on its way", () => {
     render(<WhatsAppApp initialChatId="mom" />);

@@ -16,7 +16,7 @@ import { haptic, prefersReducedMotion } from "@/lib/phoneSettings";
 import { BK, COLOR, LA, OR, PU, TU, WH, gamepad, reseed, tables, torn } from "./paper";
 import "./yat.css";
 
-/** Everything a board can open. All three apps open the same sheets. */
+/** Everything a board can open. */
 export type Target =
   | { kind: "word"; index: number }
   | { kind: "card"; index: number }
@@ -31,7 +31,7 @@ export const photoTarget = (id: YatPhotoId): Target => ({
   kind: "photo",
   index: PHOTOS.findIndex((item) => item.id === id),
 });
-export const cardTarget = (text: string): Target => ({
+const cardTarget = (text: string): Target => ({
   kind: "card",
   index: CARDS.findIndex((item) => item.text === text),
 });
@@ -181,16 +181,7 @@ interface StripProps {
   onClick?: () => void;
   pressed?: boolean;
 }
-export function Strip({
-  children,
-  bg,
-  fg,
-  size,
-  rotate = 0,
-  display,
-  onClick,
-  pressed,
-}: StripProps) {
+function Strip({ children, bg, fg, size, rotate = 0, display, onClick, pressed }: StripProps) {
   const inner = (
     <span
       className={display ? "L" : "P"}
@@ -327,7 +318,7 @@ function CardSheet({
     </>
   );
 }
-export function SerbLines() {
+function SerbLines() {
   return (
     <ol className="flex flex-col items-stretch gap-3 text-start">
       {SERB_STORY.map((line, i) => (
@@ -347,16 +338,13 @@ const PLACE_ART: Record<PlaceId, { html: string; viewBox: string }> = {
   silo: { html: tables(), viewBox: "-190 -85 380 335" },
   rest: { html: gamepad(), viewBox: "-110 -65 220 140" },
 };
-/** The scene already shows the place above its text, so `plain` leaves the drawing out. */
-function PlaceSheet({ id, plain, link }: Linked & { id: PlaceId; plain: boolean }) {
+function PlaceSheet({ id, link }: Linked & { id: PlaceId }) {
   return (
     <>
       <Strip bg={PU} fg={WH} size={68} rotate={-3} display>
         {PLACES[id].name}
       </Strip>
-      {!plain && (
-        <Art {...PLACE_ART[id]} className="w-full max-w-[310px] shrink-0 overflow-visible" />
-      )}
+      <Art {...PLACE_ART[id]} className="w-full max-w-[310px] shrink-0 overflow-visible" />
       <Body>{PLACES[id].text}</Body>
       {link}
     </>
@@ -385,16 +373,14 @@ function PhotoSheet({ index, link }: Linked & { index: number }) {
 const PAPER_EDGE =
   "M0 2L5 1L11 2.200L18 .8L26 2L35 .6L44 1.800L53 .7L63 2L72 .9L81 2.100L90 .8L100 1.800V100H0Z";
 
-/** One sheet for every kind of content. `motion` is how the app brings it in. */
+/** One sheet for every kind of content. */
 export function Sheet({
   target: first,
-  motion,
   from,
   closeLabel,
   onClose,
 }: {
   target: Target;
-  motion: "tear" | "fold" | "rise";
   /** CSS inset the tear grows from. */
   from?: string;
   closeLabel: string;
@@ -452,7 +438,7 @@ export function Sheet({
     <div
       role="dialog"
       data-testid="yat-sheet"
-      className={`yat-sheet yat-in-${motion}`}
+      className="yat-sheet"
       style={{ "--yat-from": from ?? "40%" } as CSSProperties}
     >
       <div className="yat-sheet-body">
@@ -479,9 +465,7 @@ export function Sheet({
               {link}
             </>
           )}
-          {target.kind === "place" && (
-            <PlaceSheet id={target.id} plain={motion === "rise" && target === first} link={link} />
-          )}
+          {target.kind === "place" && <PlaceSheet id={target.id} link={link} />}
           {target.kind === "photo" && <PhotoSheet index={index} link={link} />}
         </div>
       </div>

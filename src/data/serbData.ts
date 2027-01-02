@@ -385,7 +385,5 @@ export const APP_META: Record<AppId, { label: string }> = {
   music: { label: "الموسيقى" },
   search: { label: "بحث" },
   card: { label: "الزبدة" },
-  "yat-tear": { label: "شقّ وشوف" },
-  "yat-zine": { label: "زين مدبّس" },
-  "yat-scene": { label: "مسرح ورق" },
+  holbertonyat: { label: "هولبيرتونيات" },
 };
