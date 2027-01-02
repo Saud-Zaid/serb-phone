@@ -249,6 +249,7 @@
   --butter-line: #4a4639;
   --butter-text: #fff8e1;
   --butter-note: #bdb6a6;
+  /* «هولبيرتونيات»: paper bubbles ask, coral answers. */
   --serb-coral: oklch(0.69 0.18 14);
   --ios-blue: oklch(0.62 0.2 254);
   --ios-green: oklch(0.72 0.19 148);
@@ -1011,6 +1012,10 @@
   --app-art-butter-side: #eab308;
   --app-art-butter-face: #fef3c7;
   --app-art-butter-cut: #ca8a04;
+  --app-art-yat: #4f29b7;
+  --app-art-yat-lilac: #e7ddff;
+  --app-art-yat-mint: #57e2d7;
+  --app-art-yat-orange: #ff6338;
   --app-art-camera-top: #e6e6e9;
   --app-art-camera-base: #b7b7bd;
   --app-art-lens: #12263c;

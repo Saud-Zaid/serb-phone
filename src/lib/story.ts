@@ -44,6 +44,8 @@ export interface StoryState {
   /** A missed call that the visitor returned; the missed one stays in the log. */
   calledBack: boolean;
   name: string;
+  /** Reached the end at least once. Playing again keeps what that opened on the home screen. */
+  finishedBefore: boolean;
 }
 const KEY = "serb.story9";
 const STEPS: readonly StoryStep[] = [
@@ -66,6 +68,7 @@ const initial: StoryState = {
   callDay: "",
   calledBack: false,
   name: "",
+  finishedBefore: false,
 };
 let state = initial;
 let loaded = false;
@@ -97,6 +100,7 @@ function parse(raw: string | null): StoryState | null {
       callDay: typeof v.callDay === "string" ? v.callDay : "",
       calledBack: v.calledBack === true,
       name: typeof v.name === "string" ? v.name : "",
+      finishedBefore: v.finishedBefore === true || v.step === "done",
     };
   } catch {
     return null;
@@ -122,6 +126,7 @@ export function getStory(): StoryState {
 export function setStory(patch: Partial<StoryState>) {
   load();
   state = { ...state, ...patch };
+  if (state.step === "done") state.finishedBefore = true;
   persist();
   listeners.forEach((listener) => listener());
 }
@@ -136,7 +141,8 @@ export const useStory = () => useSyncExternalStore(subscribeStory, getStory, () 
 /** «العب من جديد»: back to the start, with a different code. */
 export function restartStory() {
   load();
-  setStory({ ...initial, variant: (state.variant + 1) % SCAN_TIMES.length });
+  const { variant, finishedBefore } = state;
+  setStory({ ...initial, finishedBefore, variant: (variant + 1) % SCAN_TIMES.length });
 }
 /** Test seam: forget what was read, so the next read loads from storage again. */
 export function reloadStory() {

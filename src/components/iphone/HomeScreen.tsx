@@ -28,8 +28,9 @@ interface HomeScreenProps {
 export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: HomeScreenProps) {
   useWhatsAppSession();
   whatsappDrafts.use();
-  const { step } = useStory();
+  const { step, finishedBefore } = useStory();
   const finished = step === "done" || step === "card";
+  const hasEndApps = finished || finishedBefore;
   const clock = useRiyadhClock();
   const launch = (element: HTMLElement, appId: AppId) => {
     onLaunchOrigin?.(element);
@@ -182,7 +183,9 @@ export function HomeScreen({ onOpenApp, onLaunchOrigin, homeData = HOME_DATA }: 
               </Button>
             )}
             <div className="home-icon-grid grid grid-cols-4 gap-x-3 gap-y-5">
-              {finished && renderSystemApp({ id: "card", label: APP_META.card.label })}
+              {hasEndApps && renderSystemApp({ id: "card", label: APP_META.card.label })}
+              {hasEndApps &&
+                renderSystemApp({ id: "holbertonyat", label: APP_META.holbertonyat.label })}
               {firstPageActive.map(renderActiveApp)}
               {firstPageSystem.map(renderSystemApp)}
             </div>

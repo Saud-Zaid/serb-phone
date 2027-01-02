@@ -21,6 +21,7 @@ import { PhoneApp } from "@/components/apps/system/PhoneApp";
 import { SafariApp } from "@/components/apps/system/SafariApp";
 import { MessagesApp } from "@/components/apps/system/MessagesApp";
 import { MusicApp } from "@/components/apps/system/MusicApp";
+import { HolbertonyatApp } from "@/components/apps/yat/HolbertonyatApp";
 import { SearchApp } from "@/components/apps/system/SearchApp";
 import { prefersReducedMotion } from "@/lib/phoneSettings";
 import { AppSwitcher } from "@/components/iphone/AppSwitcher";
@@ -56,6 +57,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("reset") === "1") {
       resetFileExperience();
+      // For handing the phone to someone new: also hides what opens after the story.
+      setStory({ finishedBefore: false });
       window.history.replaceState(
         window.history.state,
         "",
@@ -369,6 +372,8 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
         return <MusicApp focus={focus} onOpenApp={openApp} />;
       case "search":
         return <SearchApp focus={focus} onOpenApp={openApp} />;
+      case "holbertonyat":
+        return <HolbertonyatApp />;
       case "files":
         return (
           <FilesApp

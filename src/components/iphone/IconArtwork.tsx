@@ -18,6 +18,7 @@ const backgroundTokens: Record<string, readonly [string, string]> = {
   music: ["music-top", "music-base"],
   clock: ["ink", "ink"],
   card: ["butter-top", "butter-base"],
+  holbertonyat: ["yat", "yat"],
   battery: ["ink", "ink"],
 };
 const PHOTO_ICONS = import.meta.glob("../../assets/ios-icons/*.webp", {
@@ -323,6 +324,20 @@ export function IconArtwork({ id, clock }: { id: string; clock?: RiyadhClockDisp
             <path d="M40 27l7-7v16l-7 7Z" fill={color("butter-side")} />
             <path d="M15 27 24 20h23l-7 7Z" fill={color("butter-face")} />
             <path d="M24 27v16" stroke={color("butter-cut")} strokeWidth="2" />
+          </>
+        )}
+        {id === "holbertonyat" && (
+          <>
+            <path
+              d="M0 22l8-2 7 3 9-3 8 2 9-3 8 3 11-2v24l-9 2-8-3-9 3-8-2-9 3-8-3-9 2Z"
+              fill={PAPER}
+            />
+            <path
+              d="M0 26l9-2 8 3 8-3 9 2 9-3 8 3 9-2v17l-9 2-8-3-9 3-8-2-9 3-8-3-9 2Z"
+              fill={color("yat-orange")}
+            />
+            <path d="M14 38l24-3 9 15-22 5Z" fill={color("yat-lilac")} />
+            <path d="M14 38l24-3 2 4-25 4Z" fill={PAPER} />
           </>
         )}
         {id === "music" && (
