@@ -88,9 +88,7 @@ export function SerbPhoneExperience({ discordDestination }: { discordDestination
   }, [activeApp]);
   const [cardOpen, setCardOpen] = useState(false);
   const [returnToFile, setReturnToFile] = useState(false);
-  // Someone who finished before lands on the card, with «العب من جديد» on it.
   useEffect(() => {
-    if (getStory().step === "done") setCardOpen(true);
     // The photos inside the file must not wait for a weak connection later.
     for (const { src } of TOUR_PHOTOS) new Image().src = src;
   }, []);

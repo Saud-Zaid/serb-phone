@@ -293,7 +293,8 @@ describe("The card", () => {
     expect(screen.queryByTestId("home-app-holbertonyat")).not.toBeInTheDocument();
     cleanup();
     start({ step: "done" });
-    tap("تمام");
+    // Coming back after the end opens the home screen, not the card.
+    expect(screen.queryByTestId("end-card")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("home-app-holbertonyat"));
     const app = screen.getByTestId("holbertonyat-app");
     const open = (label: string) => {
@@ -342,6 +343,7 @@ describe("The card", () => {
   });
   it("starts over on «العب من جديد»", () => {
     start({ step: "done" });
+    tap("الزبدة");
     tap("العب من جديد");
     expect(getStory().step).toBe("code");
     expect(screen.getByTestId("lock-title")).toBeInTheDocument();
